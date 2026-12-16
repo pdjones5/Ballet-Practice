@@ -107,6 +107,7 @@
     <div id="history" class="note">None yet.</div>
     <div class="row"><button id="clearHist" class="quiet">Forget this skill's history</button></div>
     <p class="note">Only the numbers are kept, on this iPad. The video itself stays in Photos.</p>
+    <p class="note" id="appVersion"></p>
   </section>
 </main>
 
@@ -436,6 +437,9 @@ $("clearHist").addEventListener("click", () => {
   if (!confirm("Forget the saved numbers for " + s.name + "?")) { return; }
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
+// Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
+const APP_VERSION = "ipad-3";
+$("appVersion").textContent = "App version " + APP_VERSION + ".";
 fillSkills();
 drawGuideIdle();
 function drawGuideIdle() { gctx.fillStyle = "#2a2438"; gctx.fillRect(0, 0, 480, 480); }
@@ -443,6 +447,11 @@ loadModel();
 // Offline copy (only on a secure address, i.e. the hosted version; not on http://<computer-ip>)
 if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch(e => console.log("Offline copy not set up", e));
+  // When an update has finished downloading, switch to it straight away (unless a clip is being looked at).
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !running && !frames.length) { location.reload(); }
+  });
 }
 </script>
 </body>

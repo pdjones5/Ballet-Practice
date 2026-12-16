@@ -5,13 +5,14 @@
   (vendor/mediapipe, about 17 MB), so one open with Wi-Fi is enough. After that, every request is answered
   from the cache first, and only goes to the network if the file isn't cached.
 
-  IMPORTANT: when you change any file the iPad page uses and deploy, bump VERSION below.
+  IMPORTANT: when you change any file the iPad page uses and deploy, bump VERSION below,
+  and APP_VERSION in index.html to match (it's shown at the bottom of the page).
   The browser only notices an update when this file's bytes change.
   The new version is picked up the next time the app is opened (sometimes the time after).
 
   Only the app's own files pass through here. His videos never do.
 */
-const VERSION = 'ipad-2';
+const VERSION = 'ipad-3';
 const CACHE = 'ballet-' + VERSION;
 
 const ASSETS = [
