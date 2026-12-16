@@ -876,8 +876,8 @@ window.BALLET_CONTENT = {
       "checks": [
         {
           "measure": "near-leg-bend-and-stretch",
-          "view": "side",
-          "status": "pending (clip5)"
+          "view": "front or side",
+          "status": "front works in tests (Dec 16, more-bent knee); side to test"
         }
       ],
       "sources": []

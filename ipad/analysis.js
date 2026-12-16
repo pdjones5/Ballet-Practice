@@ -255,7 +255,7 @@
   // ---------- the report ----------
   var SUPPORTED = ['plie-count-and-tempo', 'left-right-evenness', 'near-leg-depth-consistency', 'near-leg-bend-and-stretch',
     'torso-upright', 'landing-knee-bend', 'adagio-balance', 'finish-balance', 'arm-height-evenness'];
-  var VIEW_OF = { 'left-right-evenness': 'front', 'near-leg-depth-consistency': 'side', 'near-leg-bend-and-stretch': 'side',
+  var VIEW_OF = { 'left-right-evenness': 'front', 'near-leg-depth-consistency': 'side',
     'torso-upright': 'side', 'arm-height-evenness': 'front' };
 
   // skill: from the skill library (uses skill.checks). viewChoice: 'auto', 'side' or 'front'.
@@ -295,12 +295,15 @@
     var needBends = measures['plie-count-and-tempo'] || measures['left-right-evenness'] || measures['near-leg-depth-consistency'] ||
       measures['near-leg-bend-and-stretch'] || measures['torso-upright'];
     var bends = [];
+    var oneLeg = !!measures['near-leg-bend-and-stretch'] && rep.view !== 'side';
     if (needBends) {
       var sig = [];
       for (var k = 0; k < frames.length; k++) {
         var f = frames[k];
         if (!f.person) { sig.push(null); continue; }
-        sig.push(rep.view === 'side' ? (rep.near === 'left' ? f.lk : f.rk) : (f.lk + f.rk) / 2);
+        // side: the leg nearer the camera. Front: one-leg bends (fondu) follow the more-bent knee, whichever
+        // leg it is (leg-agnostic, like jumps); two-leg bends (plié) use both knees together.
+        sig.push(rep.view === 'side' ? (rep.near === 'left' ? f.lk : f.rk) : oneLeg ? Math.min(f.lk, f.rk) : (f.lk + f.rk) / 2);
       }
       var fb = findBends(frames, clear, sig);
       bends = fb.bends;
@@ -334,7 +337,7 @@
       var shallow = [];
       for (var d = 0; d < bends.length; d++) { if (bends[d].clear && bends[d].depth - lo > L.depthSpread) { shallow.push(d + 1); } }
       rep.observations.push('Your bends went down to between ' + round(lo) + '° and ' + round(hi) + '° at the knee (' +
-        (rep.view === 'side' ? 'the leg nearer the camera' : 'both knees together') + '), a spread of ' + round(spread) + '°.');
+        (rep.view === 'side' ? 'the leg nearer the camera' : oneLeg ? 'the more-bent knee' : 'both knees together') + '), a spread of ' + round(spread) + '°.');
       if (shallow.length) {
         rep.looks.push({ measure: 'depth', size: spread / L.depthSpread,
           text: 'Bend ' + shallow.join(', ') + (shallow.length === 1 ? ' was' : ' were') + ' not as deep as your deepest one. ' +
