@@ -336,9 +336,30 @@
       rep.metrics.depthSpread = round(spread);
       var shallow = [];
       for (var d = 0; d < bends.length; d++) { if (bends[d].clear && bends[d].depth - lo > L.depthSpread) { shallow.push(d + 1); } }
-      rep.observations.push('Your bends went down to between ' + round(lo) + '° and ' + round(hi) + '° at the knee (' +
-        (rep.view === 'side' ? 'the leg nearer the camera' : oneLeg ? 'the more-bent knee' : 'both knees together') + '), a spread of ' + round(spread) + '°.');
-      if (shallow.length) {
+      // which knee did the bending, from the front (he faces the camera, so his right is on the left of the picture)
+      var whichKnee = 'the more-bent knee';
+      if (oneLeg) {
+        var rightMore = 0;
+        for (var w2 = 0; w2 < clearBends.length; w2++) {
+          var fb2 = frames[clearBends[w2].from], lo2 = Infinity, isRight = false;
+          for (var q3 = clearBends[w2].from; q3 <= clearBends[w2].to; q3++) {
+            fb2 = frames[q3];
+            if (clear[q3] && fb2.person && Math.min(fb2.lk, fb2.rk) < lo2) { lo2 = Math.min(fb2.lk, fb2.rk); isRight = fb2.rk < fb2.lk; }
+          }
+          if (isRight) { rightMore++; }
+        }
+        if (rightMore === clearBends.length) { whichKnee = 'your right knee, on the left of the picture'; }
+        else if (rightMore === 0) { whichKnee = 'your left knee, on the right of the picture'; }
+        rep.metrics.bendingKnee = rightMore === clearBends.length ? 'right' : rightMore === 0 ? 'left' : 'both';
+      }
+      rep.observations.push('Your bends went down to between ' + round(lo) + '\u00b0 and ' + round(hi) + '\u00b0 at the knee (' +
+        (rep.view === 'side' ? 'the leg nearer the camera' : oneLeg ? whichKnee : 'both knees together') + ')' +
+        (oneLeg ? '.' : ', a spread of ' + round(spread) + '\u00b0.'));
+      if (oneLeg) {
+        // From the front, a knee pointing slightly outwards looks less bent than it is, so depth is shown but not
+        // compared. (Patrick checked clip 5 by eye, Dec 16: bend 2 did not look shallower than bend 3.)
+        rep.observations.push('From the front I can count the bends but can\u2019t compare their depth fairly. Film side-on to compare depth.');
+      } else if (shallow.length) {
         rep.looks.push({ measure: 'depth', size: spread / L.depthSpread,
           text: 'Bend ' + shallow.join(', ') + (shallow.length === 1 ? ' was' : ' were') + ' not as deep as your deepest one. ' +
             'Something to look at: making each bend match the others.' });
