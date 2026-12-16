@@ -353,16 +353,13 @@
         rep.metrics.bendingKnee = rightMore === clearBends.length ? 'right' : rightMore === 0 ? 'left' : 'both';
       }
       rep.observations.push('Your bends went down to between ' + round(lo) + '\u00b0 and ' + round(hi) + '\u00b0 at the knee (' +
-        (rep.view === 'side' ? 'the leg nearer the camera' : oneLeg ? whichKnee : 'both knees together') + ')' +
-        (oneLeg ? '.' : ', a spread of ' + round(spread) + '\u00b0.'));
-      if (oneLeg) {
-        // From the front, a knee pointing slightly outwards looks less bent than it is, so depth is shown but not
-        // compared. (Patrick checked clip 5 by eye, Dec 16: bend 2 did not look shallower than bend 3.)
-        rep.observations.push('From the front I can count the bends but can\u2019t compare their depth fairly. Film side-on to compare depth.');
-      } else if (shallow.length) {
+        (rep.view === 'side' ? 'the leg nearer the camera' : oneLeg ? whichKnee : 'both knees together') + '), a spread of ' + round(spread) + '\u00b0.');
+      // From the front, one-leg bends (fondu) are compared on the knee that did the bending, and the page names it.
+      // Patrick checked clip 5 by eye (Dec 16): his right knee was shallower on bend 2, as measured (100 vs 77-89 deg).
+      if (shallow.length) {
         rep.looks.push({ measure: 'depth', size: spread / L.depthSpread,
-          text: 'Bend ' + shallow.join(', ') + (shallow.length === 1 ? ' was' : ' were') + ' not as deep as your deepest one. ' +
-            'Something to look at: making each bend match the others.' });
+          text: 'Bend ' + shallow.join(', ') + (shallow.length === 1 ? ' was' : ' were') + ' not as deep as your deepest one' +
+            (oneLeg && whichKnee !== 'the more-bent knee' ? ' (' + whichKnee + ')' : '') + '. Something to look at: making each bend match the others.' });
       }
     }
 
