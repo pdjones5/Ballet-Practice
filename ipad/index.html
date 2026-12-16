@@ -328,8 +328,12 @@ function renderReport(last) {
     if (keys.length) {
       html += "<p><b>Compared with your last clip</b> (" + esc(fmtDate(last.ts)) + ", from " + esc(VIEW_WORD[last.view] || "an angle") + ")</p><table>" +
         "<tr><th></th><th>Last time</th><th>Today</th></tr>" +
-        keys.map(k => "<tr><td>" + LABELS[k][0] + "</td><td>" + fmtNum(last.metrics[k]) + LABELS[k][1] + "</td><td>" + fmtNum(r.metrics[k]) + LABELS[k][1] + "</td></tr>").join("") +
-        "</table>";
+        keys.map(k => "<tr><td>" + LABELS[k][0] + "</td><td>" + fmtNum(last.metrics[k]) + LABELS[k][1] + "</td><td>" + fmtNum(r.metrics[k]) + LABELS[k][1] +
+          (LABELS[k][1] === "\u00b0" && Math.abs(r.metrics[k] - last.metrics[k]) <= A.SETTINGS.wobble ? ' <span class="note">(about the same)</span>' : "") +
+          "</td></tr>").join("") +
+        "</table>" +
+        '<p class="note">The tracker\u2019s readings wobble by a few degrees, even on the same clip, so differences of ' +
+        A.SETTINGS.wobble + '\u00b0 or less count as about the same.</p>';
     }
   }
   html += '<p class="note">These are things to look at, not marks. If your teacher says something different, follow your teacher.</p>';
@@ -449,7 +453,7 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-8";
+const APP_VERSION = "ipad-9";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 fillSkills();
 drawGuideIdle();

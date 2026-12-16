@@ -15,13 +15,17 @@
     // "Couldn't see clearly" rule (tuned Dec 13): see CLAUDE.md
     clear: { movingJump: 50, standingJump: 35, minVis: 0.5, ankleVis: 0.4, shoulderDx: 0.04, pad: 5, look: 5 },
     // a bend is a dip of the knee angle this far below standing
-    bend: { drop: 20, edge: 8, minSeconds: 0.3, mergeSeconds: 0.3, smooth: 5, minClearShare: 0.8 },
+    bend: { lowest: 5, drop: 20, edge: 8, minSeconds: 0.3, mergeSeconds: 0.3, smooth: 5, minClearShare: 0.8 },
     // a jump: the lower ankle rises above the nearby floor AND the hips rise above standing height (shares of leg length).
     // PROVISIONAL: tune on single-move clips 6-7 (changement, temps levé), see docs/DEVICE-TESTS.md
     jump: { lift: 0.06, hipLift: 0.04, skipEnds: 1.0, floorWindow: 1.5, minAir: 0.05, maxAir: 0.8, landingWindow: 0.5 },
     still: { band: 0.015, minSeconds: 0.5, skipEnds: 1.5 },
     // when an observation becomes "something to look at"
     look: { evenness: 15, depthSpread: 15, leanChange: 8, landingSpread: 20, armDiff: 15 },
+    // The tracker's reading of the same frame differs by a few degrees between runs on the iPad (Dec 16: typically 1,
+    // sometimes 4+). Something is flagged only if it clears its limit by more than this, so a borderline clip doesn't
+    // flip between "flagged" and "not" from run to run.
+    wobble: 3,
     minClearPct: 50
   };
 
@@ -183,14 +187,17 @@
       while (a > cuts[m] && sm[a - 1] !== null && sm[a - 1] < base - b.edge) { a--; }
       while (z < cuts[m + 1] && sm[z + 1] !== null && sm[z + 1] < base - b.edge) { z++; }
       if (frames[z].t - frames[a].t < b.minSeconds) { continue; }
-      var minV = Infinity, minI = a, nClear = 0;
+      // Depth: the middle of the bend's lowest few clear frames, not its single lowest frame (the tracker's reading
+      // wobbles by a few degrees from run to run on the iPad, and the single lowest is the one most likely to be a wobble).
+      var minV = Infinity, minI = a, nClear = 0, lows = [];
       for (var q = a; q <= z; q++) {
         if (clear[q]) { nClear++; }
-        if (signal[q] !== null && clear[q] && signal[q] < minV) { minV = signal[q]; minI = q; }
+        if (signal[q] !== null && clear[q]) { lows.push(signal[q]); if (signal[q] < minV) { minV = signal[q]; minI = q; } }
       }
+      lows.sort(function (x, y) { return x - y; });
       var share = nClear / (z - a + 1);
       bends.push({ from: a, to: z, start: frames[a].t, end: frames[z].t, bottomT: frames[minI].t,
-        depth: minV === Infinity ? null : minV, clear: share >= b.minClearShare });
+        depth: lows.length ? median(lows.slice(0, b.lowest)) : null, clear: share >= b.minClearShare });
     }
     return { base: base, bends: bends };
   }
@@ -344,7 +351,7 @@
       var lo = Math.min.apply(null, depths), hi = Math.max.apply(null, depths), spread = hi - lo;
       rep.metrics.depthSpread = round(spread);
       var shallow = [];
-      for (var d = 0; d < bends.length; d++) { if (bends[d].clear && bends[d].depth - lo > L.depthSpread) { shallow.push(d + 1); } }
+      for (var d = 0; d < bends.length; d++) { if (bends[d].clear && bends[d].depth - lo > (L.depthSpread + SETTINGS.wobble)) { shallow.push(d + 1); } }
       // which knee did the bending, from the front (he faces the camera, so his right is on the left of the picture)
       var whichKnee = rep.view === 'side' ? 'your ' + rep.near + ' knee, nearer the camera' : 'the more-bent knee';
       if (oneLeg) {
@@ -389,7 +396,7 @@
         for (var q2 = b0.from; q2 <= b0.to; q2++) { if (clear[q2] && frames[q2].person) { leftLower += frames[q2].lk < frames[q2].rk ? 1 : -1; } }
       }
       rep.observations.push('Left and right knees were at most ' + round(worst) + '° apart (on bend ' + worstN + ').');
-      if (worst > L.evenness) {
+      if (worst > (L.evenness + SETTINGS.wobble)) {
         rep.looks.push({ measure: 'evenness', size: worst / L.evenness,
           text: 'On bend ' + worstN + ' your ' + (leftLower > 0 ? 'left' : 'right') + ' knee bent more than your ' +
             (leftLower > 0 ? 'right' : 'left') + ' (up to ' + round(worst) + '° apart). Something to look at: both knees bending together.' });
@@ -408,7 +415,7 @@
       }
       rep.metrics.maxLeanChange = round(maxDev);
       rep.observations.push('Your body stayed within ' + round(maxDev) + '° of how you stood at the start.');
-      if (maxDev > L.leanChange) {
+      if (maxDev > (L.leanChange + SETTINGS.wobble)) {
         rep.looks.push({ measure: 'lean', size: maxDev / L.leanChange,
           text: 'Around ' + secs(at - frames[0].t) + ' s your body tipped ' + round(maxDev) + '° from where it started. ' +
             'Something to look at: staying as tall as at the start.' });
@@ -428,7 +435,7 @@
         var lb2 = cj.map(function (x) { return x.landingBend; }), lo2 = Math.min.apply(null, lb2), hi2 = Math.max.apply(null, lb2);
         rep.metrics.landingSpread = round(hi2 - lo2);
         rep.observations.push('On landing your deeper knee bent to between ' + round(lo2) + '° and ' + round(hi2) + '°.');
-        if (cj.length >= 2 && hi2 - lo2 > L.landingSpread) {
+        if (cj.length >= 2 && hi2 - lo2 > (L.landingSpread + SETTINGS.wobble)) {
           var least = 0;
           for (var c2 = 0; c2 < jumps.length; c2++) { if (jumps[c2].landingBend === hi2) { least = c2 + 1; } }
           rep.looks.push({ measure: 'landing', size: (hi2 - lo2) / L.landingSpread,
@@ -457,7 +464,7 @@
         var ds = diffs.map(function (x) { return x.d; }), typical = percentile(ds, 0.9);
         rep.metrics.armDiff = round(typical);
         rep.observations.push('With your arms raised, they were usually within ' + round(typical) + '° of each other.');
-        if (typical > L.armDiff) {
+        if (typical > (L.armDiff + SETTINGS.wobble)) {
           var lh = diffs.filter(function (x) { return x.leftHigher; }).length > diffs.length / 2;
           rep.looks.push({ measure: 'arms', size: typical / L.armDiff,
             text: 'Your ' + (lh ? 'left' : 'right') + ' arm was often higher than your ' + (lh ? 'right' : 'left') +
