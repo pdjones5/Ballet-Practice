@@ -227,23 +227,29 @@ function trackOne(t) {
 // each frame before tracking it. Playing the clip let the iPad skip a different few frames each run (Dec 16:
 // 386 vs 421 frames for the same clip), so numbers wobbled; stepping makes every run look at exactly the same frames.
 const STEP = 1 / 30;
+// Resolves true once the frame at t is ready to draw (false if it took over 5 s: that step is skipped, not guessed).
 function seekTo(t) {
   return new Promise(resolve => {
     let done = false;
-    const finishSeek = () => { if (!done) { done = true; video.removeEventListener("seeked", finishSeek); resolve(); } };
-    video.addEventListener("seeked", finishSeek);
-    setTimeout(finishSeek, 2000);   // never hang on one frame
+    const finishSeek = ok => { if (!done) { done = true; video.removeEventListener("seeked", onSeeked); resolve(ok); } };
+    const onSeeked = () => {
+      if (video.readyState >= 2) { finishSeek(true); return; }
+      video.addEventListener("canplay", () => finishSeek(true), { once: true });
+    };
+    video.addEventListener("seeked", onSeeked);
+    setTimeout(() => finishSeek(false), 5000);
     video.currentTime = t;
   });
 }
 async function stepThrough() {
   const end = video.duration;
   for (let i = 0; running; i++) {
-    const t = i * STEP;
+    // the middle of each 1/30 s step, so it never lands on the boundary between two video frames
+    const t = (i + 0.5) * STEP;
     if (!(t < end)) { break; }
-    await seekTo(t);
+    const ok = await seekTo(t);
     if (!running) { return; }
-    trackOne(t);
+    if (ok) { trackOne(t); }
   }
   if (running) { running = false; finish(); }
 }
@@ -443,7 +449,7 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-7";
+const APP_VERSION = "ipad-8";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 fillSkills();
 drawGuideIdle();
