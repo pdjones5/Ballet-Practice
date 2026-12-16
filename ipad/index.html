@@ -221,19 +221,31 @@ function trackOne(t) {
     frames.push({ t, person: false }); marks.push(null);
     bannerText("I can't see you in this frame");
   }
-  setStatus("Looking (at half speed, so I see every frame)... " + Math.round(100 * t / (video.duration || 1)) + "%");
+  setStatus("Looking at every frame... " + Math.round(100 * t / (video.duration || 1)) + "%");
 }
-// Preferred: called once for every frame the video shows (Safari 15.4+).
-function onVideoFrame(now, meta) {
-  if (!running) { return; }
-  if (meta.mediaTime !== lastVideoTime) { lastVideoTime = meta.mediaTime; trackOne(meta.mediaTime); }
-  video.requestVideoFrameCallback(onVideoFrame);
+// Step through the clip frame by frame at a fixed 30 a second (whatever the clip's own frame rate), waiting for
+// each frame before tracking it. Playing the clip let the iPad skip a different few frames each run (Dec 16:
+// 386 vs 421 frames for the same clip), so numbers wobbled; stepping makes every run look at exactly the same frames.
+const STEP = 1 / 30;
+function seekTo(t) {
+  return new Promise(resolve => {
+    let done = false;
+    const finishSeek = () => { if (!done) { done = true; video.removeEventListener("seeked", finishSeek); resolve(); } };
+    video.addEventListener("seeked", finishSeek);
+    setTimeout(finishSeek, 2000);   // never hang on one frame
+    video.currentTime = t;
+  });
 }
-// Fallback for older browsers: check on every screen refresh.
-function trackFrame() {
-  if (!running) { return; }
-  if (video.currentTime !== lastVideoTime && video.readyState >= 2) { lastVideoTime = video.currentTime; trackOne(video.currentTime); }
-  requestAnimationFrame(trackFrame);
+async function stepThrough() {
+  const end = video.duration;
+  for (let i = 0; running; i++) {
+    const t = i * STEP;
+    if (!(t < end)) { break; }
+    await seekTo(t);
+    if (!running) { return; }
+    trackOne(t);
+  }
+  if (running) { running = false; finish(); }
 }
 
 let trackerUsed = false;
@@ -250,18 +262,11 @@ async function startTracking(file) {
     canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
     frames = []; marks = []; lastVideoTime = -1; lastTs = 0; running = true;
     $("results").hidden = true; $("watch").hidden = false;
-    video.currentTime = 0;
-    video.playbackRate = 0.5;
-    const useFrames = "requestVideoFrameCallback" in video;
-    if (useFrames) { video.requestVideoFrameCallback(onVideoFrame); }
-    video.play().then(() => { if (!useFrames) { requestAnimationFrame(trackFrame); } })
-      .catch(e => setStatus("I couldn't play the video: " + e, "bad"));
+    video.pause();
+    stepThrough().catch(e => { running = false; setStatus("I couldn't look through the video: " + e, "bad"); });
   };
 }
-video.addEventListener("ended", () => {
-  if (running) { running = false; finish(); }
-  else if (playing) { playing = false; }
-});
+video.addEventListener("ended", () => { if (playing) { playing = false; } });
 
 // ---------- results ----------
 function finish() {
@@ -438,7 +443,7 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-6";
+const APP_VERSION = "ipad-7";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 fillSkills();
 drawGuideIdle();
