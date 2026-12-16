@@ -1,0 +1,7 @@
+# Ballet Practice (app files)
+
+A home ballet-practice app: `ipad/` (film and look back, runs entirely on the iPad) and `tv/` (guided practice).
+Published with GitHub Pages. Built from a private working repository; don't edit here, changes are overwritten.
+
+No video, images or results leave the device. No analytics or trackers. The body tracker is MediaPipe
+(`vendor/mediapipe`, Apache License 2.0, © Google LLC; see `vendor/mediapipe/README.md`).

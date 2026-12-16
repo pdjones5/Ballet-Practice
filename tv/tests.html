@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Ballet Practice: TV tests</title>
+<meta name="viewport" content="width=1920, height=1080">
+<link rel="stylesheet" href="style.css">
+<!-- Samsung's TV APIs. Only exists inside an installed TV app; in a normal browser this fails quietly. -->
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+
+<div id="topbar">
+  <span id="title">Ballet Practice <span class="dim">· TV tests (Stage 0)</span></span>
+  <span id="status"></span>
+</div>
+
+<!-- Home: a grid of tests. Arrows move, OK opens, Back returns. -->
+<div id="home" class="screen active">
+  <p class="lead">Stage 0 checks on the real TV. Arrows to move, OK to open, Back to return. Back on this screen returns to the app.</p>
+  <div class="grid">
+    <button class="tile focusable" data-open="p-about"><b>1</b> This TV</button>
+    <button class="tile focusable" data-open="p-keys"><b>2</b> Remote buttons</button>
+    <button class="tile focusable" data-open="p-sound"><b>3</b> Beat and sound</button>
+    <button class="tile focusable" data-open="p-video"><b>4</b> Video</button>
+    <button class="tile focusable" data-open="p-read"><b>5</b> Text and figure</button>
+    <button class="tile focusable" data-open="p-long"><b>6</b> Long session</button>
+    <button class="tile focusable" data-open="p-saved"><b>7</b> Saved data</button>
+    <button class="tile focusable" data-open="p-log"><b>8</b> Event log</button>
+  </div>
+</div>
+
+<div id="p-about" class="screen">
+  <h1>This TV</h1>
+  <table class="facts">
+    <tr><td>App version</td><td id="a-version"></td></tr>
+    <tr><td>Running as</td><td id="a-mode"></td></tr>
+    <tr><td>Engine (from platform string)</td><td id="a-engine"></td></tr>
+    <tr><td>Newer JavaScript (<code>?.</code>)</td><td id="a-syntax"></td></tr>
+    <tr><td>Tizen platform version</td><td id="a-tizen"></td></tr>
+    <tr><td>TV model and firmware</td><td id="a-model"></td></tr>
+    <tr><td>Screen</td><td id="a-screen"></td></tr>
+    <tr><td>Online</td><td id="a-online"></td></tr>
+  </table>
+  <p class="small" id="a-ua"></p>
+  <button class="btn focusable" data-back="1">Back</button>
+</div>
+
+<div id="p-keys" class="screen">
+  <h1>Remote buttons</h1>
+  <p>Press each button. A tick means the app saw it. (Back takes you home; open this page again to see its tick.)</p>
+  <div id="k-last" class="big">Last button: none yet</div>
+  <ul id="k-list" class="checklist"></ul>
+  <button class="btn focusable" data-back="1">Back</button>
+</div>
+
+<div id="p-sound" class="screen">
+  <h1>Beat and sound</h1>
+  <p>Stand where he dances. Can you hear both clearly?</p>
+  <div class="row">
+    <button class="btn focusable" id="s-beat">Start beat (100 per minute)</button>
+    <button class="btn focusable" id="s-speak">Spoken cue</button>
+    <button class="btn focusable" data-back="1">Back</button>
+  </div>
+  <p id="s-status" class="big"></p>
+</div>
+
+<div id="p-video" class="screen">
+  <h1>Video</h1>
+  <video id="v" src="test.mp4" preload="auto"></video>
+  <div class="row">
+    <button class="btn focusable" id="v-play">Play / pause</button>
+    <button class="btn focusable" id="v-slow">Half speed</button>
+    <button class="btn focusable" id="v-normal">Normal speed</button>
+    <button class="btn focusable" id="v-restart">From the start</button>
+    <button class="btn focusable" data-back="1">Back</button>
+  </div>
+  <p id="v-status"></p>
+</div>
+
+<div id="p-read" class="screen">
+  <h1>Text size and figure</h1>
+  <div class="cols">
+    <div>
+      <p style="font-size:32px">32 px: can you read this from the dance space?</p>
+      <p style="font-size:40px">40 px: can you read this?</p>
+      <p style="font-size:56px">56 px: and this?</p>
+      <p style="font-size:72px">72 px</p>
+      <p id="r-fps" class="big"></p>
+      <button class="btn focusable" data-back="1">Back</button>
+    </div>
+    <canvas id="r-canvas" width="760" height="700"></canvas>
+  </div>
+</div>
+
+<div id="p-long" class="screen">
+  <h1>Long session</h1>
+  <p>Start the timer, then leave the remote alone. Does the screen dim, lock or go to Art Mode before 15 minutes?</p>
+  <div id="l-time" class="huge">0:00</div>
+  <p id="l-awake"></p>
+  <div class="row">
+    <button class="btn focusable" id="l-start">Start 15-minute timer</button>
+    <button class="btn focusable" data-back="1">Back</button>
+  </div>
+</div>
+
+<div id="p-saved" class="screen">
+  <h1>Saved data</h1>
+  <p id="d-loads" class="big"></p>
+  <p id="d-record" class="big"></p>
+  <p>Save a record, turn the TV fully off at the wall, turn it back on, open the app and come back here.</p>
+  <div class="row">
+    <button class="btn focusable" id="d-save">Save a test record now</button>
+    <button class="btn focusable" data-back="1">Back</button>
+  </div>
+</div>
+
+<div id="p-log" class="screen">
+  <h1>Event log</h1>
+  <p class="small">Launches, hiding and showing (standby, switching input), online and offline. Kept on the TV only.</p>
+  <ol id="g-list" class="log"></ol>
+  <div class="row">
+    <button class="btn focusable" id="g-clear">Clear the log</button>
+    <button class="btn focusable" data-back="1">Back</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="tests.js"></script>
+</body>
+</html>

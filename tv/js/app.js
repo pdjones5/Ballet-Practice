@@ -1,0 +1,963 @@
+/* Ballet Practice: the TV app (Stage 1, guided practice). Plain ES5 for Chrome 76.
+ * Check with: node tools/check-tv-syntax.js
+ *
+ * Screens: home, routines, before-you-start, session (exercise, self-check, note, free dance), finish,
+ * skills, skill detail, grown-ups (code, settings, safety setup check).
+ * Rules built in: draft skills hidden unless Preview is on; jumps and turns locked until the setup check;
+ * one session a day; session length capped by the grown-up setting (default 45 minutes); no scores,
+ * streaks or notifications.
+ */
+(function () {
+  'use strict';
+
+  var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
+  var VERSION = '0.4.0';
+
+  // ================= storage (this TV only) =================
+  function read(key, fallback) {
+    try { var v = localStorage.getItem('bp_' + key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  }
+  function write(key, value) { try { localStorage.setItem('bp_' + key, JSON.stringify(value)); } catch (e) { /* full */ } }
+
+  var settings = read('settings', null) || {};
+  if (!settings.minutes) { settings.minutes = 45; }
+  if (!settings.sound) { settings.sound = 'music'; }
+  if (settings.preview === undefined) { settings.preview = false; }
+  if (settings.pin === undefined) { settings.pin = ''; }
+  function saveSettings() { write('settings', settings); A.setMode(settings.sound); }
+  A.setMode(settings.sound);
+
+  function setupDone() { var s = read('setup', null); return !!(s && s.done); }
+  function opts() { return { preview: !!settings.preview, setupDone: setupDone() }; }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function doneToday() { return read('lastSessionDay', '') === today() && read('extraAllowed', '') !== today(); }
+  function clock(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
+
+  // Event log: { id, ts, type, skillId?, durationMs?, result? } and nothing personal.
+  function logEvent(type, extra) {
+    var list = read('events', []);
+    var n = read('eventSeq', 0) + 1;
+    write('eventSeq', n);
+    var e = { id: n, ts: Date.now(), type: type };
+    if (extra) { for (var k in extra) { if (extra.hasOwnProperty(k) && extra[k] !== undefined) { e[k] = extra[k]; } } }
+    list.push(e);
+    if (list.length > 2000) { list = list.slice(list.length - 2000); }
+    write('events', list);
+  }
+
+  // ================= little DOM helpers =================
+  function $(id) { return document.getElementById(id); }
+  function h(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) { el.className = cls; }
+    if (text !== undefined && text !== null) { el.textContent = text; }
+    return el;
+  }
+  // Appends children; returns the last one added (so `var grid = add(root, h('div'))` gives the new div).
+  function add(parent) {
+    var last = parent;
+    for (var i = 1; i < arguments.length; i++) { if (arguments[i]) { last = parent.appendChild(arguments[i]); } }
+    return last;
+  }
+  function btn(label, onClick, cls, sub) {
+    var b = h('button', 'btn focusable' + (cls ? ' ' + cls : ''));
+    b.appendChild(document.createTextNode(label));
+    if (sub) { b.appendChild(h('small', null, sub)); }
+    b.addEventListener('click', function () { if (!b.disabled) { onClick(); } });
+    return b;
+  }
+  function badge(kind, text) { return h('span', 'badge ' + kind, text); }
+  function statusBadge(skill) {
+    var st = L.statusOf(skill);
+    return badge(st, st === 'placeholder' ? 'Placeholder' : st === 'draft' ? 'Draft: not checked' : 'Ready');
+  }
+  function setStatus(text) { $('status').textContent = text; }
+
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text; t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.style.display = 'none'; }, 3500);
+  }
+
+  // ================= screens and focus =================
+  var screen = { name: '', back: null, key: null };
+  var focused = null;
+
+  function show(name, build, onBack, onKey) {
+    stopLoop();
+    closeOverlay();
+    var main = $('main');
+    main.innerHTML = '';
+    main.scrollTop = 0;
+    var root = h('div', 'screen active');
+    main.appendChild(root);
+    screen = { name: name, back: onBack || goHome, key: onKey || null };
+    build(root);
+    focusFirst();
+  }
+
+  function layer() { return $('overlay').className === 'show' ? $('overlay') : $('main'); }
+  function focusables() {
+    var all = layer().querySelectorAll('.focusable'), out = [];
+    for (var i = 0; i < all.length; i++) { if (!all[i].disabled) { out.push(all[i]); } }
+    return out;
+  }
+  function setFocus(el) {
+    if (focused) { focused.className = focused.className.replace(/\s*focused/g, ''); }
+    focused = el || null;
+    if (el) {
+      el.className += ' focused';
+      try { el.focus({ preventScroll: true }); } catch (e) { /* old engine */ }
+      scrollIntoMain(el);
+    }
+  }
+  // Long screens scroll inside #main as the highlight moves.
+  function scrollIntoMain(el) {
+    var main = $('main');
+    if (!main.contains(el)) { return; }
+    var mr = main.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (r.bottom > mr.bottom - 30) { main.scrollTop += r.bottom - mr.bottom + 80; }
+    else if (r.top < mr.top + 30) { main.scrollTop = Math.max(0, main.scrollTop - (mr.top - r.top) - 80); }
+  }
+  function focusFirst() {
+    var items = focusables(), pref = null;
+    for (var i = 0; i < items.length; i++) { if (/\bprimary\b/.test(items[i].className)) { pref = items[i]; break; } }
+    setFocus(pref || items[0]);
+  }
+  function centre(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function move(dir) {
+    var items = focusables();
+    if (!focused || items.indexOf(focused) < 0) { setFocus(items[0]); return; }
+    var from = centre(focused), fr = focused.getBoundingClientRect(), best = null, bestScore = Infinity;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] === focused) { continue; }
+      var c = centre(items[i]), dx = c.x - from.x, dy = c.y - from.y, main, side;
+      var r = items[i].getBoundingClientRect();
+      var overlapsX = r.left < fr.right && r.right > fr.left;
+      if (dir === 'left') { main = -dx; side = dy; } else if (dir === 'right') { main = dx; side = dy; }
+      else if (dir === 'up') { main = -dy; side = dx; } else { main = dy; side = dx; }
+      if (main <= 1) { continue; }
+      // Up/down: the nearest row wins, whatever its width. Left/right: stay on the same row.
+      var score = (dir === 'up' || dir === 'down') ? main + (overlapsX ? 0 : 0.4 * Math.abs(side)) : main + 2 * Math.abs(side);
+      if (score < bestScore) { bestScore = score; best = items[i]; }
+    }
+    if (best) { setFocus(best); }
+  }
+
+  var overlayBack = null;
+  function openOverlay(build, onBack) {
+    var o = $('overlay');
+    o.innerHTML = '';
+    var panel = h('div', 'panel');
+    o.appendChild(panel);
+    build(panel);
+    o.className = 'show';
+    overlayBack = onBack;
+    focusFirst();
+  }
+  function closeOverlay() {
+    var o = $('overlay');
+    if (o.className !== 'show') { return; }
+    o.className = ''; o.innerHTML = ''; overlayBack = null;
+    focusFirst();
+  }
+
+  // ================= keys =================
+  var KEY = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 10009: 'back', 8: 'back', 27: 'back',
+    10252: 'playpause', 415: 'playpause', 19: 'playpause' };
+  if (window.tizen && tizen.tvinputdevice) {
+    var extra = ['MediaPlayPause', 'MediaPlay', 'MediaPause', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    for (var ki = 0; ki < extra.length; ki++) { try { tizen.tvinputdevice.registerKey(extra[ki]); } catch (e) { /* not on this remote */ } }
+  }
+  document.addEventListener('keydown', function (e) {
+    A.resume();
+    var k = KEY[e.keyCode];
+    if (!k && e.keyCode >= 48 && e.keyCode <= 57) { k = 'digit'; }
+    if (!k) { return; }
+    e.preventDefault();
+    if (!overlayBack && screen.key && screen.key(k, e) === true) { return; }
+    if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { move(k); return; }
+    if (k === 'ok') { if (focused) { focused.click(); } return; }
+    if (k === 'back') {
+      if (overlayBack) { overlayBack(); } else if (screen.back) { screen.back(); }
+    }
+  });
+
+  // ================= home =================
+  var exitArmed = false;
+  function exitApp() {
+    if (window.tizen) { try { tizen.application.getCurrentApplication().exit(); return; } catch (e) { /* ignore */ } }
+    toast('On the TV this closes Ballet Practice.');
+  }
+  function homeBack() {
+    if (exitArmed) { exitApp(); return; }
+    exitArmed = true;
+    toast('Press Back again to close Ballet Practice.');
+    setTimeout(function () { exitArmed = false; }, 3000);
+  }
+
+  function anyRoutineAvailable() {
+    for (var i = 0; i < C.routines.length; i++) { if (L.planRoutine(C, C.routines[i].id, opts()).available) { return true; } }
+    return false;
+  }
+
+  function goHome() {
+    setStatus(settings.preview ? 'Preview on: draft content showing' : '');
+    show('home', function (root) {
+      var hr = new Date().getHours();
+      add(root, h('div', 'hello', hr < 12 ? 'Good morning.' : hr < 18 ? 'Good afternoon.' : 'Good evening.'));
+      var ready = anyRoutineAvailable(), done = doneToday();
+      var sub = done ? 'That’s today’s practice done. Lovely work. Rest now, and come back tomorrow if you like.'
+        : ready ? 'Ready to practise? Choose what you’d like to do.'
+        : 'Your practice is still being prepared. A grown-up can turn on Preview in Grown-ups to try the draft version.';
+      add(root, h('p', 'sub', sub));
+      var focus = L.focusSkill(C, getProgress(), opts());
+      if (focus) { add(root, h('p', 'focusline', 'Something to work on: ' + focus.name)); }
+      var tiles = add(root, h('div', 'bigtiles'));
+      var p = btn('Practise', goRoutines, 'bigtile primary', done ? 'Done for today' : ready ? 'Barre, centre, and a little free dance' : 'Not ready yet');
+      p.disabled = done || !ready;
+      add(tiles, p,
+        btn('My skills', goSkills, 'bigtile', 'Your levels, the moves and their cues'),
+        btn('Grown-ups', function () { askPin(goGrownups); }, 'bigtile minor', 'Progress, settings and safety'));
+    }, homeBack);
+  }
+
+  // ================= routines =================
+  function goRoutines() {
+    show('routines', function (root) {
+      add(root, h('h1', null, 'What would you like to practise?'));
+      var grid = add(root, h('div', 'grid')), anyGrey = false;
+      for (var i = 0; i < C.routines.length; i++) {
+        (function (r) {
+          var plan = L.planRoutine(C, r.id, opts());
+          var mins = Math.round(plan.seconds / 60), sub;
+          if (plan.available) {
+            sub = 'About ' + mins + ' minutes' + (mins > settings.minutes ? ' (we’ll stop at ' + settings.minutes + ')' : '');
+          } else {
+            sub = plan.reason === 'locked' ? 'Needs a grown-up’s safety check first' : 'Not ready yet';
+          }
+          var b = btn(r.name, function () { goBeforeStart(plan); }, 'tile wide', sub);
+          if (!plan.available) { b.disabled = true; anyGrey = true; }
+          add(grid, b);
+        })(C.routines[i]);
+      }
+      if (anyGrey) { add(root, h('p', 'note', 'Grey ones aren’t available yet.')); }
+    });
+  }
+
+  function goBeforeStart(plan) {
+    show('before', function (root) {
+      add(root, h('h1', null, plan.routine.name + ': before we start'));
+      add(root, h('p', 'safety', C.safety.stopIfHurts));
+      add(root, h('p', 'sub', 'Check you have space around you and a steady barre. Press Back at any time to pause or stop.'));
+      if (settings.preview) {
+        add(root, h('p', 'warn', 'Preview: this routine uses placeholder and draft content. It is for testing only, not for real practice.'));
+      }
+      add(root, btn('I’m ready', function () { startSession(plan); }, 'primary'), btn('Not now', goRoutines));
+    }, goRoutines);
+  }
+
+  // ================= session engine =================
+  var S = null;      // the running session
+  var rafId = null;
+
+  function stopLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+  function activeMs() {
+    var now = Date.now();
+    return now - S.startedAt - S.pausedTotal - (S.pauseStart ? now - S.pauseStart : 0);
+  }
+  function remainingMs() { return S.capMs - activeMs(); }
+  function findPart(type) {
+    for (var i = S.idx; i < S.parts.length; i++) { if (S.parts[i].type === type) { return i; } }
+    return -1;
+  }
+  function reserveMs(fromIdx) {
+    var ms = 0;
+    for (var i = fromIdx; i < S.parts.length; i++) {
+      if (S.parts[i].type === 'freeDance' || S.parts[i].type === 'reverence') { ms += L.partSeconds(S.parts[i], C) * 1000; }
+    }
+    return ms;
+  }
+
+  function startSession(plan) {
+    S = { plan: plan, parts: plan.parts, idx: -1, startedAt: Date.now(), pausedTotal: 0, pauseStart: 0,
+      capMs: settings.minutes * 60 * 1000, exercisesDone: 0, ended: false, wrapping: false };
+    write('lastSessionDay', today());
+    write('extraAllowed', '');
+    logEvent('session_start', { result: plan.routine.id });
+    A.resume();
+    nextPart();
+  }
+
+  function nextPart() {
+    if (!S || S.ended) { return; }
+    S.idx++;
+    if (S.idx >= S.parts.length) { finish(S.wrapping ? 'time' : 'completed'); return; }
+    var part = S.parts[S.idx];
+    // Time check: keep enough time for free dance and reverence.
+    if (!S.wrapping && (part.type === 'exercise' || part.type === 'note') && remainingMs() <= reserveMs(S.idx)) {
+      S.wrapping = true;
+      var j = findPart('freeDance');
+      if (j < 0) { j = findPart('reverence'); }
+      if (j < 0) { finish('time'); return; }
+      S.idx = j - 1;
+      toast('That’s nearly our time for today, so let’s finish with a little free dance.');
+      nextPart();
+      return;
+    }
+    if (part.type === 'note') { runNote(part); }
+    else if (part.type === 'freeDance') { runFreeDance(part); }
+    else { runMovement(part); }
+  }
+
+  function sessionBar(label) {
+    setStatus(S.plan.routine.name + '  ·  ' + label + '  ·  time left ' + clock(remainingMs()));
+  }
+
+  // --- pause menu (Back) ---
+  function pause() { if (S && !S.pauseStart) { S.pauseStart = Date.now(); } }
+  function resume() {
+    if (S && S.pauseStart) { S.pausedTotal += Date.now() - S.pauseStart; S.pauseStart = 0; }
+  }
+  function pauseMenu(onSkip) {
+    pause();
+    openOverlay(function (p) {
+      add(p, h('h1', null, 'Paused'));
+      var stack = add(p, h('div', 'stack'));
+      add(stack, btn('Carry on', function () { closeOverlay(); resume(); }, 'primary'));
+      if (onSkip) { add(stack, btn('Skip this part', function () { closeOverlay(); resume(); onSkip(); })); }
+      add(stack, btn('Stop: something hurts', function () { closeOverlay(); finish('hurt'); }));
+      add(stack, btn('Stop for today', function () { closeOverlay(); finish('stopped'); }));
+    }, function () { closeOverlay(); resume(); });
+  }
+
+  // --- an exercise, greeting or reverence ---
+  function runMovement(part) {
+    var skill = L.byId(C.skills, part.skill);
+    var fig = C.figures[skill.figure];
+    var tempo = skill.tempo || {};
+    var bpm = part.bpm || tempo.bpm || 72, counts = tempo.counts || fig.counts, reps = part.reps || 1;
+    var phases = [{ kind: 'lead', beats: L.LEAD_IN, side: part.side === 'right-left' ? 'right' : null }];
+    if (part.side === 'right-left') {
+      phases.push({ kind: 'move', beats: counts * reps, side: 'right' });
+      phases.push({ kind: 'turn', beats: L.TURN_COUNTS, side: 'left' });
+      phases.push({ kind: 'move', beats: counts * reps, side: 'left' });
+    } else {
+      phases.push({ kind: 'move', beats: counts * reps, side: null });
+    }
+    var exNumber = 0, exTotal = 0;
+    for (var i = 0; i < S.parts.length; i++) {
+      if (S.parts[i].type === 'exercise') { exTotal++; if (i <= S.idx) { exNumber++; } }
+    }
+    var title = part.type === 'greeting' ? 'Greeting' : part.type === 'reverence' ? 'Reverence' : skill.name;
+    var started = Date.now();
+    var ui = {};
+
+    show('session', function (root) {
+      var wrap = add(root, h('div', 'sess'));
+      ui.canvas = add(wrap, h('canvas'));
+      ui.canvas.width = 860; ui.canvas.height = 860;
+      var info = add(wrap, h('div', 'info'));
+      var tags = add(info, h('div'));
+      if (skill.placeholder) { add(tags, badge('placeholder', 'Placeholder: not real ballet content')); }
+      else if (!L.isLive(skill)) { add(tags, badge('draft', 'Draft: not checked yet')); }
+      ui.what = add(info, h('div', 'what', title));
+      if (settings.preview && skill.slot) { add(info, h('div', 'slot', 'Slot: ' + skill.slot)); }
+      ui.side = add(info, h('div', 'side', ''));
+      ui.count = add(info, h('div', 'countbig', ''));
+      ui.phase = add(info, h('div', 'phase', ''));
+      for (var c = 0; c < skill.cues.length && c < 2; c++) { add(info, h('div', 'cue', '• ' + skill.cues[c])); }
+      var foot = add(root, h('div', 'foot'));
+      add(foot, h('span', null, 'If anything hurts, stop.'));
+      add(foot, h('span', null, 'OK: pause  ·  Back: menu'));
+      ui.paused = add(root, h('div', 'paused', ''));
+    }, function () { pauseMenu(done); }, function (k) {
+      if (k === 'ok' || k === 'playpause') {
+        if (S.pauseStart) { resume(); } else { pause(); }
+        return true;
+      }
+      return false;
+    });
+
+    var phaseIdx = 0, phaseStartActive = activeMs(), lastBeat = -1, beatTotal = 0;
+    var beatMs = 60000 / bpm;
+
+    function done() {
+      stopLoop();
+      if (part.type === 'exercise') {
+        S.exercisesDone++;
+        logEvent('exercise_done', { skillId: skill.id, durationMs: Date.now() - started });
+        if (skill.selfChecks && skill.selfChecks.length) { runSelfCheck(skill); return; }
+      }
+      nextPart();
+    }
+
+    function frame() {
+      rafId = requestAnimationFrame(frame);
+      if (S.ended) { stopLoop(); return; }
+      var paused = !!S.pauseStart;
+      ui.paused.textContent = paused && !overlayBack ? 'Paused – press OK to carry on' : '';
+      if (paused) { return; }
+      if (part.type === 'exercise' && remainingMs() <= 0 && !S.wrapping) {
+        S.wrapping = true;
+        var r = findPart('reverence');
+        stopLoop();
+        if (r < 0) { finish('time'); return; }
+        S.idx = r - 1;
+        toast('That’s our time for today. Let’s finish properly.');
+        nextPart();
+        return;
+      }
+      var ph = phases[phaseIdx];
+      var beatF = (activeMs() - phaseStartActive) / beatMs;
+      if (beatF >= ph.beats) {
+        phaseIdx++;
+        if (phaseIdx >= phases.length) { done(); return; }
+        phaseStartActive += ph.beats * beatMs;
+        lastBeat = -1;
+        ph = phases[phaseIdx];
+        beatF = (activeMs() - phaseStartActive) / beatMs;
+      }
+      var beat = Math.floor(beatF);
+      if (beat !== lastBeat) { lastBeat = beat; A.count(beatTotal++, bpm); }
+
+      var sideText = ph.side === 'right' ? 'Right side' : ph.side === 'left' ? 'Left side' : '';
+      ui.side.textContent = sideText;
+      var pose;
+      if (ph.kind === 'lead') {
+        ui.count.innerHTML = '';
+        ui.count.appendChild(document.createTextNode(String(5 + beat)));
+        ui.phase.textContent = 'Get ready…';
+        pose = F.poseAt(fig, 0, ph.side === 'left');
+      } else if (ph.kind === 'turn') {
+        ui.count.textContent = '';
+        ui.phase.textContent = 'Turn round for the other side';
+        pose = F.poseAt(fig, 0, true);
+      } else {
+        var inPhrase = beat % counts, set = Math.floor(beat / counts) + 1;
+        ui.count.innerHTML = '';
+        ui.count.appendChild(document.createTextNode(String(inPhrase + 1)));
+        add(ui.count, h('small', null, ' of ' + counts));
+        ui.phase.textContent = reps > 1 ? 'Time ' + set + ' of ' + reps : '';
+        pose = F.poseAt(fig, beatF % fig.counts, ph.side === 'left');
+      }
+      F.draw(ui.canvas.getContext('2d'), 860, 860, pose);
+      sessionBar(part.type === 'exercise' ? 'Exercise ' + exNumber + ' of ' + exTotal : title);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  // --- self-check: questions he answers to himself, nothing recorded ---
+  function runSelfCheck(skill) {
+    show('selfcheck', function (root) {
+      add(root, h('h1', null, 'Ask yourself'));
+      var ul = add(root, h('ul', 'checklist'));
+      ul.style.columns = '1';
+      for (var i = 0; i < skill.selfChecks.length && i < 3; i++) { add(ul, h('li', 'safety', skill.selfChecks[i])); }
+      add(root, h('p', 'sub', 'No need to answer out loud. Have a little think, then carry on when you’re ready.'));
+      add(root, btn('Carry on', nextPart, 'primary'));
+    }, function () { pauseMenu(nextPart); });
+    sessionBar('Ask yourself');
+  }
+
+  // --- a note between parts (e.g. moving to the centre) ---
+  function runNote(part) {
+    show('note', function (root) {
+      add(root, h('h1', null, 'Next'));
+      add(root, h('p', 'safety', part.text));
+      add(root, btn('Carry on', nextPart, 'primary'));
+    }, function () { pauseMenu(nextPart); });
+    sessionBar('Getting ready');
+  }
+
+  // --- free dance ---
+  function runFreeDance(part) {
+    var fd = C.freeDance, fig = C.figures[fd.figure], bpm = fd.bpm;
+    var ms = (part.seconds || fd.seconds) * 1000;
+    var revIdx = findPart('reverence');
+    var keep = revIdx >= 0 ? L.partSeconds(S.parts[revIdx], C) * 1000 : 0;
+    ms = Math.max(30000, Math.min(ms, remainingMs() - keep));
+    var ui = {};
+    show('free', function (root) {
+      var wrap = add(root, h('div', 'sess'));
+      ui.canvas = add(wrap, h('canvas')); ui.canvas.width = 860; ui.canvas.height = 860;
+      var info = add(wrap, h('div', 'info'));
+      add(info, h('div', 'what', 'Free dance'));
+      add(info, h('p', 'safety', 'Your turn to dance however the music makes you feel. Use your space, and enjoy it.'));
+      ui.count = add(info, h('div', 'countbig', ''));
+      var foot = add(root, h('div', 'foot'));
+      add(foot, h('span', null, 'If anything hurts, stop.'));
+      add(foot, h('span', null, 'OK: pause  ·  Back: menu'));
+      ui.paused = add(root, h('div', 'paused', ''));
+    }, function () { pauseMenu(finishFree); }, function (k) {
+      if (k === 'ok' || k === 'playpause') { if (S.pauseStart) { resume(); } else { pause(); } return true; }
+      return false;
+    });
+    var start = activeMs(), lastBeat = -1, total = 0;
+    function finishFree() { stopLoop(); nextPart(); }
+    function frame() {
+      rafId = requestAnimationFrame(frame);
+      ui.paused.textContent = S.pauseStart && !overlayBack ? 'Paused – press OK to carry on' : '';
+      if (S.pauseStart) { return; }
+      var t = activeMs() - start;
+      if (t >= ms) { finishFree(); return; }
+      var beatF = t / (60000 / bpm), beat = Math.floor(beatF);
+      if (beat !== lastBeat) { lastBeat = beat; A.count(total++, bpm); }
+      ui.count.textContent = clock(ms - t);
+      F.draw(ui.canvas.getContext('2d'), 860, 860, F.poseAt(fig, beatF % fig.counts, false));
+      sessionBar('Free dance');
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function finish(result) {
+    if (!S || S.ended) { return; }
+    S.ended = true;
+    stopLoop();
+    var mins = Math.max(1, Math.round(activeMs() / 60000));
+    logEvent('session_end', { result: result, durationMs: activeMs() });
+    A.chime();
+    setStatus('');
+    show('finish', function (root) {
+      if (result === 'hurt') {
+        add(root, h('div', 'hello', 'Well done for stopping.'));
+        add(root, h('p', 'safety', 'Please tell a grown-up what hurts. Rest now; no more dancing today.'));
+      } else if (result === 'stopped') {
+        add(root, h('div', 'hello', 'That’s fine. We’ll stop there for today.'));
+        add(root, h('p', 'sub', 'You practised for ' + mins + ' minute' + (mins === 1 ? '' : 's') + '.'));
+      } else {
+        add(root, h('div', 'hello', 'Lovely work. That’s today’s practice finished.'));
+        add(root, h('p', 'sub', 'You practised for ' + mins + ' minutes. Have a drink of water and a rest.'));
+      }
+      add(root, btn('Back to the start', goHome, 'primary'));
+    }, goHome);
+    S = null;
+  }
+
+  // ================= progress (kept on this TV) =================
+  // { skills: { id: { ticks: { criterionText: ts } } }, levels: { id: { ticks } }, currentLevel, focus }
+  function getProgress() {
+    var p = read('progress', null) || {};
+    if (!p.skills) { p.skills = {}; }
+    if (!p.levels) { p.levels = {}; }
+    if (!p.currentLevel || !L.byId(C.levels, p.currentLevel)) { p.currentLevel = 'level2'; }
+    if (p.focus === undefined) { p.focus = ''; }
+    return p;
+  }
+  function saveProgress(p) { write('progress', p); }
+  function toggleTick(kind, id, text) {
+    var p = getProgress();
+    if (!p[kind][id]) { p[kind][id] = { ticks: {} }; }
+    var t = p[kind][id].ticks;
+    if (t[text]) { delete t[text]; } else { t[text] = Date.now(); }
+    saveProgress(p);
+    logEvent(t[text] ? 'readiness_ticked' : 'readiness_unticked', kind === 'skills' ? { skillId: id } : { result: id });
+  }
+  function practiceStats() {
+    var ev = read('events', []), out = { sessions: 0, minutes: 0, skills: {} };
+    for (var i = 0; i < ev.length; i++) {
+      var e = ev[i];
+      if (e.type === 'session_end') { out.sessions++; out.minutes += (e.durationMs || 0) / 60000; }
+      if (e.type === 'exercise_done' && e.skillId) {
+        var s = out.skills[e.skillId] || (out.skills[e.skillId] = { count: 0, last: 0 });
+        s.count++; if (e.ts > s.last) { s.last = e.ts; }
+      }
+    }
+    return out;
+  }
+  function shortDate(ts) { var d = new Date(ts); return d.getDate() + '/' + (d.getMonth() + 1); }
+  function levelName(id) { var l = L.byId(C.levels, id); return l ? l.name : id; }
+
+  // ================= his skill map =================
+  function levelOrder(cur) {
+    var out = [cur];
+    for (var i = 0; i < C.levels.length; i++) { if (C.levels[i].id !== cur) { out.push(C.levels[i].id); } }
+    return out;
+  }
+  function goSkills() {
+    var p = getProgress(), focus = L.focusSkill(C, p, opts()), stats = practiceStats();
+    show('skills', function (root) {
+      add(root, h('h1', null, 'My skills'));
+      var anyVisible = false;
+      for (var i = 0; i < C.skills.length; i++) { if (L.isMapSkill(C.skills[i]) && L.visible(C.skills[i], opts())) { anyVisible = true; } }
+      if (!anyVisible) {
+        add(root, h('p', 'sub', 'The skills are still being written and checked. They’ll appear here when they’re ready.'));
+        add(root, btn('Back', goHome, 'primary'));
+        return;
+      }
+      var summary = 'You’re working on ' + levelName(p.currentLevel) + '.';
+      if (stats.sessions) { summary += '  Practice so far: ' + stats.sessions + ' session' + (stats.sessions === 1 ? '' : 's') + '.'; }
+      add(root, h('p', 'sub', summary));
+      if (focus) {
+        add(root, h('h2', 'maph', 'Something to work on'));
+        add(add(root, h('div', 'skillgrid')), btn(focus.name, function () { goSkill(focus, goSkills); }, 'primary focusskill',
+          settings.preview && focus.slot ? focus.slot : 'Have a look at the cues'));
+      }
+      var order = levelOrder(p.currentLevel);
+      for (var lv = 0; lv < order.length; lv++) {
+        var group = [], skills = L.levelSkills(C, order[lv]);
+        for (var j = 0; j < skills.length; j++) { if (L.visible(skills[j], opts())) { group.push(skills[j]); } }
+        if (!group.length) { continue; }
+        add(root, h('h2', 'maph', levelName(order[lv]) + (order[lv] === p.currentLevel ? '  ·  this year' : '')));
+        var row = add(root, h('div', 'skillgrid'));
+        for (var k = 0; k < group.length; k++) {
+          (function (s) {
+            var secure = L.isSecure(s, p);
+            var sub = (secure ? 'Secure ✓' : 'Learning') + (s.lockedUntilSetup && !setupDone() ? '  ·  locked' : '');
+            add(row, btn(s.name, function () { goSkill(s, goSkills); }, secure ? 'secure' : null, sub));
+          })(group[k]);
+        }
+      }
+      add(root, btn('Back', goHome));
+    });
+  }
+
+  function goSkill(skill, backTo) {
+    var ui = {}, p = getProgress();
+    backTo = backTo || goSkills;
+    show('skill', function (root) {
+      var head = add(root, h('div'));
+      add(head, statusBadge(skill));
+      if (L.isSecure(skill, p)) { add(head, badge('live', 'Secure ✓')); }
+      if (skill.lockedUntilSetup && !setupDone()) { add(head, badge('lock', 'Needs the safety check')); }
+      add(root, h('h1', null, skill.name + (settings.preview && skill.slot ? '  ·  ' + skill.slot : '')));
+      var cols = add(root, h('div', 'cols3'));
+      var c1 = add(cols, h('div'));
+      ui.canvas = add(c1, h('canvas'));
+      ui.canvas.width = 540; ui.canvas.height = 540;
+      ui.canvas.style.width = '540px'; ui.canvas.style.height = '540px';
+      add(c1, h('p', 'note', skill.demoRef ? 'Demo clip available' : 'No demo clip yet. The figure is a moving guide only.'));
+      var c2 = add(cols, h('div'));
+      add(c2, h('h2', null, 'Cues'));
+      var ul = add(c2, h('ul'));
+      for (var i = 0; i < skill.cues.length; i++) { add(ul, h('li', null, skill.cues[i])); }
+      add(c2, h('h2', null, 'Things to watch for'));
+      var ul2 = add(c2, h('ul'));
+      for (var j = 0; j < skill.commonMistakes.length; j++) {
+        add(ul2, h('li', null, skill.commonMistakes[j].mistake + ' → ' + skill.commonMistakes[j].fix));
+      }
+      var c3 = add(cols, h('div'));
+      add(c3, h('h2', null, 'Check your body'));
+      var ul3 = add(c3, h('ul'));
+      for (var k = 0; k < skill.bodyCheckpoints.length; k++) { add(ul3, h('li', null, skill.bodyCheckpoints[k])); }
+      add(c3, h('h2', null, 'When it’s secure'));
+      var ul5 = add(c3, h('ul'));
+      var ticks = (p.skills[skill.id] && p.skills[skill.id].ticks) || {};
+      for (var n = 0; n < skill.readinessCriteria.length; n++) {
+        var c = skill.readinessCriteria[n];
+        add(ul5, h('li', ticks[c] ? 'ok' : null, (ticks[c] ? '✓ ' : '') + c));
+      }
+      add(c3, h('h2', null, 'Sources'));
+      var ul4 = add(c3, h('ul'));
+      if (!skill.sources.length) { add(ul4, h('li', 'warn', 'None yet')); }
+      for (var m = 0; m < skill.sources.length; m++) { add(ul4, h('li', null, skill.sources[m].name)); }
+      add(root, btn('Back', backTo, 'primary'));
+    }, backTo);
+    var fig = C.figures[skill.figure], bpm = (skill.tempo && skill.tempo.bpm) || 72, t0 = Date.now();
+    function frame() {
+      rafId = requestAnimationFrame(frame);
+      var beatF = (Date.now() - t0) / (60000 / bpm);
+      F.draw(ui.canvas.getContext('2d'), 540, 540, F.poseAt(fig, beatF % fig.counts, false));
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  // ================= grown-ups =================
+  function askPin(then) {
+    var entered = '', creating = !settings.pin, first = '';
+    var ui = {};
+    function refresh() {
+      var dots = '';
+      for (var i = 0; i < 4; i++) { dots += i < entered.length ? '●' : '○'; }
+      ui.dots.textContent = dots;
+    }
+    function digit(d) {
+      if (entered.length >= 4) { return; }
+      entered += d; refresh();
+      if (entered.length < 4) { return; }
+      setTimeout(function () {
+        if (!creating) {
+          if (entered === settings.pin) { then(); return; }
+          ui.msg.textContent = 'That code isn’t right. Try again.'; entered = ''; refresh(); return;
+        }
+        if (!first) { first = entered; entered = ''; ui.msg.textContent = 'Type the same code again to confirm.'; refresh(); return; }
+        if (entered === first) { settings.pin = entered; saveSettings(); then(); return; }
+        first = ''; entered = ''; ui.msg.textContent = 'The codes didn’t match. Choose a 4-number code.'; refresh();
+      }, 200);
+    }
+    show('pin', function (root) {
+      add(root, h('h1', null, 'Grown-ups'));
+      ui.msg = add(root, h('p', 'sub', creating ? 'Choose a 4-number code for the grown-ups’ area.' : 'Type the grown-ups’ code.'));
+      ui.dots = add(root, h('div', 'dots', ''));
+      var pad = add(root, h('div', 'pad'));
+      var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Cancel'];
+      for (var i = 0; i < keys.length; i++) {
+        (function (kk) {
+          add(pad, btn(kk, function () {
+            if (kk === 'Clear') { entered = ''; refresh(); }
+            else if (kk === 'Cancel') { goHome(); }
+            else { digit(kk); }
+          }, i === 0 ? 'primary' : null));
+        })(keys[i]);
+      }
+      refresh();
+    }, goHome, function (k, e) {
+      if (k === 'digit') { digit(String(e.keyCode - 48)); return true; }
+      return false;
+    });
+  }
+
+  function goGrownups() {
+    setStatus('Grown-ups');
+    show('grownups', function (root) {
+      add(root, h('h1', null, 'Grown-ups'));
+      add(root, h('p', 'sub', 'Only you see this part. Everything here is kept on this TV.'));
+      var grid = add(root, h('div', 'grid'));
+      add(grid,
+        btn('Progress and levels', goParentProgress, 'tile wide primary', 'His level, readiness, the thing to work on, practice per skill'),
+        btn('Settings and safety', goSettings, 'tile wide', 'Practice length, sound, safety setup check, Preview, today'),
+        btn('Practice log', goLog, 'tile wide', 'Every session: when, which routine, how long, how it ended'),
+        btn('TV tests', function () { window.location.href = 'tests.html'; }, 'tile wide', 'The Stage 0 checks for this TV'));
+      add(root, h('p', 'note', 'Ballet Practice ' + VERSION + ' · content ' + C.version));
+    });
+  }
+
+  function goSettings() {
+    setStatus('Grown-ups · Settings and safety');
+    show('settings', function (root) {
+      add(root, h('h1', null, 'Settings and safety'));
+      var rows = add(root, h('div', 'rows'));
+      function row(label, button) { var r = add(rows, h('div', 'rowline')); add(r, h('span', 'label', label), button); }
+      var lengths = [20, 30, 45, 60];
+      row('Practice length', btn(settings.minutes + ' minutes (OK to change)', function () {
+        var i = lengths.indexOf(settings.minutes);
+        settings.minutes = lengths[(i + 1) % lengths.length]; saveSettings(); refocus(goSettings, 'len');
+      }, 'primary len'));
+      var sounds = { music: 'Music and counts', beat: 'Beat only', off: 'No sound' }, order = ['music', 'beat', 'off'];
+      row('Sound', btn(sounds[settings.sound], function () {
+        settings.sound = order[(order.indexOf(settings.sound) + 1) % order.length]; saveSettings(); refocus(goSettings, 'snd');
+      }, 'snd'));
+      row('Safety setup check', btn(setupDone() ? 'Done ✓ (OK to redo)' : 'Not done yet: start it', goSetupCheck, 'chk'));
+      row('Preview draft content', btn(settings.preview ? 'On: drafts showing (OK to turn off)' : 'Off (OK to turn on)', function () {
+        settings.preview = !settings.preview; saveSettings(); refocus(goSettings, 'prev');
+      }, 'prev'));
+      var extraOk = read('extraAllowed', '') === today();
+      var another = btn(doneToday() ? 'Allow another session today' : (extraOk ? 'Allowed ✓' : 'Not needed: today is still free'), function () {
+        write('extraAllowed', today()); refocus(goSettings, 'again');
+      }, 'again');
+      another.disabled = !doneToday();
+      row('Today', another);
+      row('Grown-ups’ code', btn('Change the code', function () { settings.pin = ''; saveSettings(); askPin(goSettings); }, 'pinb'));
+      add(root, btn('Back', goGrownups));
+    }, goGrownups);
+  }
+  function refocus(screenFn, cls) {
+    screenFn();
+    var el = $('main').querySelector('.' + cls);
+    if (el) { setFocus(el); }
+  }
+
+  // ----- parent view: progress and levels -----
+  function goParentProgress() {
+    var p = getProgress(), focus = L.focusSkill(C, p, opts());
+    setStatus('Grown-ups · Progress and levels');
+    show('pprogress', function (root) {
+      add(root, h('h1', null, 'Progress and levels'));
+      var rows = add(root, h('div', 'rows'));
+      function row(label, button) { var r = add(rows, h('div', 'rowline')); add(r, h('span', 'label', label), button); }
+      row('His level', btn(levelName(p.currentLevel) + ' (OK to change)', function () {
+        var q = getProgress(), i = 0;
+        for (var k = 0; k < C.levels.length; k++) { if (C.levels[k].id === q.currentLevel) { i = k; } }
+        q.currentLevel = C.levels[(i + 1) % C.levels.length].id;
+        saveProgress(q);
+        logEvent('level_changed', { result: q.currentLevel });
+        refocus(goParentProgress, 'lvl');
+      }, 'primary lvl'));
+      row('Something to work on', btn(focus ? focus.name + (p.focus === focus.id ? '' : ' (chosen automatically)') : 'Nothing to show yet', goChooseFocus, 'foc'));
+      for (var i = 0; i < C.levels.length; i++) {
+        (function (lv) {
+          var st = L.levelStatus(C, lv.id, p);
+          var text = st.secure + ' of ' + st.total + ' skills secure · level checks ' + st.criteriaTicked + ' of ' + st.criteriaTotal +
+            (st.live < st.total ? ' · ' + (st.total - st.live) + ' not live yet' : '') + (st.ready ? ' · READY' : '');
+          row(lv.name, btn(text, function () { goParentLevel(lv.id); }, 'lv-' + lv.id));
+        })(C.levels[i]);
+      }
+      var clips = btn('Kept on the iPad (film and look back page); mirror it to this TV with AirPlay', function () {}, 'clips');
+      clips.disabled = true;
+      row('Filmed clips', clips);
+      add(root, h('p', 'note', 'Tick a readiness criterion only when you have seen him do it yourself. Nothing the camera measures ' +
+        'changes his level or ticks anything.'));
+      add(root, btn('Back', goGrownups));
+    }, goGrownups);
+  }
+
+  function goChooseFocus() {
+    var p = getProgress();
+    show('pfocus', function (root) {
+      add(root, h('h1', null, 'Something to work on'));
+      add(root, h('p', 'sub', 'He sees one thing to work on at a time. Choose one, or let the app pick the first skill in his level ' +
+        'that isn’t secure yet.'));
+      var grid = add(root, h('div', 'skillgrid'));
+      add(grid, btn('Choose automatically', function () { var q = getProgress(); q.focus = ''; saveProgress(q); goParentProgress(); },
+        p.focus ? null : 'primary'));
+      for (var i = 0; i < C.skills.length; i++) {
+        (function (s) {
+          if (!L.isMapSkill(s) || !L.visible(s, opts())) { return; }
+          add(grid, btn(s.name, function () {
+            var q = getProgress(); q.focus = s.id; saveProgress(q); logEvent('focus_set', { skillId: s.id }); goParentProgress();
+          }, p.focus === s.id ? 'primary' : null, levelName(s.level) + (L.isSecure(s, p) ? ' · secure' : '')));
+        })(C.skills[i]);
+      }
+      if (!settings.preview) { add(root, h('p', 'note', 'Only live skills are listed. Draft skills appear here when Preview is on.')); }
+      add(root, btn('Back', goParentProgress));
+    }, goParentProgress);
+  }
+
+  function goParentLevel(levelId) {
+    var p = getProgress(), st = L.levelStatus(C, levelId, p), stats = practiceStats();
+    var level = L.byId(C.levels, levelId);
+    show('plevel', function (root) {
+      add(root, h('h1', null, level.name + ': readiness'));
+      if (level.description) { add(root, h('p', 'sub', level.description)); }
+      if (st.ready) {
+        var idx = 0;
+        for (var k = 0; k < C.levels.length; k++) { if (C.levels[k].id === levelId) { idx = k; } }
+        var next = C.levels[idx + 1];
+        add(root, h('p', 'safety ok', 'Every skill is secure and every level check is ticked.'));
+        if (next && p.currentLevel === levelId) {
+          add(root, btn('Move him on to ' + next.name, function () {
+            var q = getProgress(); q.currentLevel = next.id; saveProgress(q);
+            logEvent('level_changed', { result: next.id }); toast('He is now working on ' + next.name + '.'); goParentProgress();
+          }, 'primary'));
+        }
+      }
+      add(root, h('h2', 'maph', 'Skills'));
+      var rows = add(root, h('div', 'rows'));
+      var skills = L.levelSkills(C, levelId);
+      for (var i = 0; i < skills.length; i++) {
+        (function (s) {
+          var r = L.skillReadiness(s, p), ps = stats.skills[s.id];
+          var text = (r.secure ? 'Secure ✓' : r.ticked + ' of ' + r.total + ' ticked') + ' · ' +
+            (ps ? 'practised ' + ps.count + 'x, last ' + shortDate(ps.last) : 'not practised yet');
+          var line = add(rows, h('div', 'rowline'));
+          add(line, h('span', 'label', s.name), btn(text, function () { goParentSkill(s, levelId); }, 'sk-' + s.id));
+          if (L.statusOf(s) !== 'live') { add(line, statusBadge(s)); }
+        })(skills[i]);
+      }
+      add(root, h('h2', 'maph', 'Level checks'));
+      var crit = level.readinessCriteria || [], ticks = (p.levels[levelId] && p.levels[levelId].ticks) || {};
+      var stack = add(root, h('div', 'stack narrow'));
+      if (!crit.length) { add(root, h('p', 'note', 'No level checks written yet.')); }
+      for (var c = 0; c < crit.length; c++) {
+        (function (text, n) {
+          add(stack, btn((ticks[text] ? '✓  ' : '○  ') + text, function () {
+            toggleTick('levels', levelId, text); refocus(function () { goParentLevel(levelId); }, 'lc-' + n);
+          }, 'lc-' + n));
+        })(crit[c], c);
+      }
+      add(root, btn('Back', goParentProgress));
+    }, goParentProgress);
+  }
+
+  function goParentSkill(skill, levelId) {
+    var p = getProgress(), stats = practiceStats(), ps = stats.skills[skill.id];
+    var canTick = L.isLive(skill) || settings.preview;
+    show('pskill', function (root) {
+      var head = add(root, h('div'));
+      add(head, statusBadge(skill));
+      add(root, h('h1', null, skill.name + (skill.slot ? '  ·  ' + skill.slot : '')));
+      add(root, h('p', 'sub', ps ? 'Practised ' + ps.count + ' time' + (ps.count === 1 ? '' : 's') + ', last on ' + shortDate(ps.last) + '.' :
+        'Not practised in a session yet.'));
+      add(root, h('h2', 'maph', 'Readiness criteria (tick what you have seen him do)'));
+      var stack = add(root, h('div', 'stack narrow'));
+      var ticks = (p.skills[skill.id] && p.skills[skill.id].ticks) || {};
+      for (var c = 0; c < skill.readinessCriteria.length; c++) {
+        (function (text, n) {
+          var b = btn((ticks[text] ? '✓  ' : '○  ') + text, function () {
+            toggleTick('skills', skill.id, text); refocus(function () { goParentSkill(skill, levelId); }, 'sc-' + n);
+          }, 'sc-' + n + (n === 0 ? ' primary' : ''));
+          b.disabled = !canTick;
+          add(stack, b);
+        })(skill.readinessCriteria[c], c);
+      }
+      if (!canTick) { add(root, h('p', 'note', 'This skill isn’t live yet, so it can’t be ticked (turn on Preview to test).')); }
+      add(root, btn(p.focus === skill.id ? 'This is the thing to work on ✓' : 'Make this the thing to work on', function () {
+        var q = getProgress(); q.focus = skill.id; saveProgress(q); logEvent('focus_set', { skillId: skill.id });
+        refocus(function () { goParentSkill(skill, levelId); }, 'mkfocus');
+      }, 'mkfocus'), btn('Back', function () { goParentLevel(levelId); }));
+    }, function () { goParentLevel(levelId); });
+  }
+
+  function goSetupCheck() {
+    var ticks = {};
+    show('setup', function (root) {
+      add(root, h('h1', null, 'Safety setup check'));
+      add(root, h('p', 'sub', 'Please check each one in the room where he dances. Jumps and turns stay locked until all three are ticked.'));
+      var stack = add(root, h('div', 'stack'));
+      var items = C.safety.setupCheck, confirm;
+      function allTicked() { for (var i = 0; i < items.length; i++) { if (!ticks[items[i].id]) { return false; } } return true; }
+      for (var i = 0; i < items.length; i++) {
+        (function (it) {
+          var b = btn('○  ' + it.text, function () {
+            ticks[it.id] = !ticks[it.id];
+            b.firstChild.nodeValue = (ticks[it.id] ? '✓  ' : '○  ') + it.text;
+            confirm.disabled = !allTicked();
+          }, i === 0 ? 'primary' : null);
+          add(stack, b);
+        })(items[i]);
+      }
+      confirm = btn('All checked: unlock jumps and turns', function () {
+        write('setup', { done: true, ts: Date.now() });
+        logEvent('setup_check_done');
+        toast('Thank you. Jumps and turns are now unlocked.');
+        goSettings();
+      });
+      confirm.disabled = true;
+      add(stack, confirm);
+      add(root, btn('Cancel', goSettings));
+      if (setupDone()) {
+        add(root, btn('Lock jumps and turns again', function () { write('setup', { done: false }); goSettings(); }));
+      }
+    }, goSettings);
+  }
+
+  function goLog() {
+    show('log', function (root) {
+      add(root, h('h1', null, 'Practice log'));
+      var list = read('events', []), shown = 0;
+      var ol = add(root, h('ol', 'log2'));
+      var names = {};
+      for (var r = 0; r < C.routines.length; r++) { names[C.routines[r].id] = C.routines[r].name; }
+      var startName = '';
+      var lines = [];
+      for (var j = 0; j < list.length; j++) {
+        var e = list[j];
+        if (e.type === 'session_start') { startName = names[e.result] || e.result; }
+        if (e.type === 'session_end') {
+          var d = new Date(e.ts);
+          var how = { completed: 'finished', stopped: 'stopped early', hurt: 'stopped: something hurt', time: 'reached the time limit' }[e.result] || e.result;
+          lines.push(d.getDate() + '/' + (d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '  ' +
+            startName + ', ' + Math.round((e.durationMs || 0) / 60000) + ' min, ' + how);
+        }
+      }
+      for (var k = lines.length - 1; k >= 0 && shown < 14; k--, shown++) { add(ol, h('li', null, lines[k])); }
+      if (!shown) { add(root, h('p', 'sub', 'No practice yet.')); }
+      add(root, btn('Back', goGrownups, 'primary'));
+    }, goGrownups);
+  }
+
+  // ================= start =================
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && S && !S.ended) { pause(); }
+  });
+  if (window.tizen && tizen.power) { try { tizen.power.request('SCREEN', 'SCREEN_NORMAL'); } catch (e) { /* ignore */ } }
+  if (window.webapis && webapis.appcommon && webapis.appcommon.setScreenSaver) {
+    try { webapis.appcommon.setScreenSaver(webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF); } catch (e) { /* ignore */ }
+  }
+  logEvent('app_open');
+  goHome();
+})();
