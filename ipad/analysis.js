@@ -169,10 +169,19 @@
       if (last && frames[regions[r][0]].t - frames[last[1]].t < b.mergeSeconds) { last[1] = regions[r][1]; } else { merged.push(regions[r].slice()); }
     }
     var bends = [];
+    // Between two bends, the highest point (straightest knee) is the boundary: a bend's edges never cross it,
+    // even when he doesn't come all the way up between bends (fondus, clip 5 side, Dec 16).
+    var cuts = [0];
+    for (var c = 1; c < merged.length; c++) {
+      var best = merged[c - 1][1] + 1;
+      for (var k2 = merged[c - 1][1] + 1; k2 < merged[c][0]; k2++) { if (sm[k2] !== null && (sm[best] === null || sm[k2] > sm[best])) { best = k2; } }
+      cuts.push(best);
+    }
+    cuts.push(sm.length - 1);
     for (var m = 0; m < merged.length; m++) {
       var a = merged[m][0], z = merged[m][1];
-      while (a > 0 && sm[a - 1] !== null && sm[a - 1] < base - b.edge) { a--; }
-      while (z < sm.length - 1 && sm[z + 1] !== null && sm[z + 1] < base - b.edge) { z++; }
+      while (a > cuts[m] && sm[a - 1] !== null && sm[a - 1] < base - b.edge) { a--; }
+      while (z < cuts[m + 1] && sm[z + 1] !== null && sm[z + 1] < base - b.edge) { z++; }
       if (frames[z].t - frames[a].t < b.minSeconds) { continue; }
       var minV = Infinity, minI = a, nClear = 0;
       for (var q = a; q <= z; q++) {
@@ -337,7 +346,7 @@
       var shallow = [];
       for (var d = 0; d < bends.length; d++) { if (bends[d].clear && bends[d].depth - lo > L.depthSpread) { shallow.push(d + 1); } }
       // which knee did the bending, from the front (he faces the camera, so his right is on the left of the picture)
-      var whichKnee = 'the more-bent knee';
+      var whichKnee = rep.view === 'side' ? 'your ' + rep.near + ' knee, nearer the camera' : 'the more-bent knee';
       if (oneLeg) {
         var rightMore = 0;
         for (var w2 = 0; w2 < clearBends.length; w2++) {
@@ -353,13 +362,13 @@
         rep.metrics.bendingKnee = rightMore === clearBends.length ? 'right' : rightMore === 0 ? 'left' : 'both';
       }
       rep.observations.push('Your bends went down to between ' + round(lo) + '\u00b0 and ' + round(hi) + '\u00b0 at the knee (' +
-        (rep.view === 'side' ? 'the leg nearer the camera' : oneLeg ? whichKnee : 'both knees together') + '), a spread of ' + round(spread) + '\u00b0.');
+        (rep.view === 'side' || oneLeg ? whichKnee : 'both knees together') + '), a spread of ' + round(spread) + '\u00b0.');
       // From the front, one-leg bends (fondu) are compared on the knee that did the bending, and the page names it.
       // Patrick checked clip 5 by eye (Dec 16): his right knee was shallower on bend 2, as measured (100 vs 77-89 deg).
       if (shallow.length) {
         rep.looks.push({ measure: 'depth', size: spread / L.depthSpread,
           text: 'Bend ' + shallow.join(', ') + (shallow.length === 1 ? ' was' : ' were') + ' not as deep as your deepest one' +
-            (oneLeg && whichKnee !== 'the more-bent knee' ? ' (' + whichKnee + ')' : '') + '. Something to look at: making each bend match the others.' });
+            ((oneLeg || rep.view === 'side') && whichKnee !== 'the more-bent knee' ? ' (' + whichKnee + ')' : '') + '. Something to look at: making each bend match the others.' });
       }
     }
 

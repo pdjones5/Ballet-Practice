@@ -12,7 +12,7 @@
 
   Only the app's own files pass through here. His videos never do.
 */
-const VERSION = 'ipad-5';
+const VERSION = 'ipad-6';
 const CACHE = 'ballet-' + VERSION;
 
 const ASSETS = [
