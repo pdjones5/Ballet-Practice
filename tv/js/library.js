@@ -43,6 +43,22 @@ var BalletLib = (function () {
   // Seconds an exercise takes: 4 lead-in counts, the phrases, 8 counts to turn round between sides,
   // and about 20 seconds for the self-check questions.
   var LEAD_IN = 4, TURN_COUNTS = 8, SELF_CHECK_SECONDS = 20;
+  // Learning a combination in sections (Dec 17, from his teacher's report): each section marked, then done,
+  // then joined to the sections before it. part.sections lists each section's counts, e.g. [8, 8, 8, 8].
+  // Returns the steps in order: { kind: 'lead' | 'mark' | 'do' | 'join', beats, section (1-based) }.
+  function sectionSteps(part, counts) {
+    var out = [], secs = part.sections || [], joined = 0;
+    for (var i = 0; i < secs.length; i++) {
+      var c = secs[i] || counts;
+      out.push({ kind: 'lead', beats: LEAD_IN, section: i + 1 });
+      out.push({ kind: 'mark', beats: c, section: i + 1 });
+      out.push({ kind: 'do', beats: c, section: i + 1 });
+      joined += c;
+      if (i > 0) { out.push({ kind: 'join', beats: joined, section: i + 1 }); }
+    }
+    return out;
+  }
+
   function partSeconds(part, content) {
     if (part.type === 'note') { return 10; }
     if (part.type === 'freeDance') { return part.seconds || content.freeDance.seconds; }
@@ -52,6 +68,12 @@ var BalletLib = (function () {
     var counts = tempo.counts || 8;
     var sides = sidesOf(part);
     var beats = LEAD_IN + counts * (part.reps || 1) * sides + (sides === 2 ? TURN_COUNTS : 0);
+    if (part.sections && part.sections.length) {
+      beats = 0;
+      var steps = sectionSteps(part, counts);
+      for (var k = 0; k < steps.length; k++) { beats += steps[k].beats; }
+      beats *= (part.reps || 1);
+    }
     var secs = beats * 60 / bpm;
     if (part.type === 'exercise' && skill && skill.selfChecks && skill.selfChecks.length) { secs += SELF_CHECK_SECONDS; }
     return secs;
@@ -107,7 +129,10 @@ var BalletLib = (function () {
   }
   function isSecure(skill, progress) { return skillReadiness(skill, progress).secure; }
 
-  function isMapSkill(skill) { return skill.category !== 'ceremony' && skill.category !== 'warmup'; }
+  // Skills on his skill map (with readiness). Not: greeting/reverence, warm-up, strength and stretch, or the
+  // learn-a-combination slot (Dec 17), which are practice, not skills to be marked secure.
+  var NOT_ON_MAP = ['ceremony', 'warmup', 'conditioning', 'practice'];
+  function isMapSkill(skill) { return NOT_ON_MAP.indexOf(skill.category) < 0; }
   function visible(skill, opts) { return isLive(skill) || !!(opts && opts.preview); }
 
   function levelSkills(content, levelId) {
@@ -165,6 +190,7 @@ var BalletLib = (function () {
     statusOf: statusOf,
     skillUsable: skillUsable,
     partSeconds: partSeconds,
+    sectionSteps: sectionSteps,
     planRoutine: planRoutine,
     sidesOf: sidesOf,
     LEAD_IN: LEAD_IN,

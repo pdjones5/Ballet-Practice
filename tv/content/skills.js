@@ -1,6 +1,6 @@
 /* Ballet Practice: the skill library. ONE editable data file; no code changes needed to add or fix a skill.
  *
- * EVERYTHING HERE IS A PLACEHOLDER (December 13, 2026). No real ballet instruction is written here yet.
+ * EVERYTHING HERE IS A PLACEHOLDER (December 13, 2026; strength, stretch and combination slots added December 17). No real ballet instruction is written here yet.
  * Levels carry their own readinessCriteria (ticked by a grown-up, together with every skill's).
  * Verified content comes from the separate content chat, in the format described in docs/CONTENT-FORMAT.md.
  * Check this file after any edit with:  node tools/check-content.js
@@ -10,7 +10,7 @@
  * unless a grown-up turns on Preview.
  */
 window.BALLET_CONTENT = {
-  "version": "0.2.0-placeholder",
+  "version": "0.3.0-placeholder",
   "levels": [
     {
       "id": "foundation",
@@ -364,6 +364,11 @@ window.BALLET_CONTENT = {
           "measure": "torso-upright",
           "view": "side",
           "status": "pending"
+        },
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
         }
       ],
       "sources": []
@@ -427,6 +432,11 @@ window.BALLET_CONTENT = {
           "measure": "torso-upright",
           "view": "side",
           "status": "works in tests"
+        },
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
         }
       ],
       "sources": []
@@ -475,6 +485,11 @@ window.BALLET_CONTENT = {
           "measure": "tendu-checks",
           "view": "side",
           "status": "pending"
+        },
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
         }
       ],
       "sources": []
@@ -518,7 +533,13 @@ window.BALLET_CONTENT = {
       "readinessCriteria": [
         "Placeholder readiness criterion for F4."
       ],
-      "checks": [],
+      "checks": [
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
+        }
+      ],
       "sources": []
     },
     {
@@ -560,7 +581,13 @@ window.BALLET_CONTENT = {
       "readinessCriteria": [
         "Placeholder readiness criterion for F5."
       ],
-      "checks": [],
+      "checks": [
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
+        }
+      ],
       "sources": []
     },
     {
@@ -602,7 +629,13 @@ window.BALLET_CONTENT = {
       "readinessCriteria": [
         "Placeholder readiness criterion for F6."
       ],
-      "checks": [],
+      "checks": [
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
+        }
+      ],
       "sources": []
     },
     {
@@ -697,6 +730,11 @@ window.BALLET_CONTENT = {
           "measure": "arm-height-evenness",
           "view": "front",
           "status": "pending (new, Stage 3)"
+        },
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
         }
       ],
       "sources": []
@@ -740,7 +778,13 @@ window.BALLET_CONTENT = {
       "readinessCriteria": [
         "Placeholder readiness criterion for F9."
       ],
-      "checks": [],
+      "checks": [
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
+        }
+      ],
       "sources": []
     },
     {
@@ -782,7 +826,13 @@ window.BALLET_CONTENT = {
       "readinessCriteria": [
         "Placeholder readiness criterion for F10."
       ],
-      "checks": [],
+      "checks": [
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
+        }
+      ],
       "sources": []
     },
     {
@@ -830,6 +880,11 @@ window.BALLET_CONTENT = {
           "measure": "adagio-balance",
           "view": "side",
           "status": "pending"
+        },
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
         }
       ],
       "sources": []
@@ -878,6 +933,11 @@ window.BALLET_CONTENT = {
           "measure": "near-leg-bend-and-stretch",
           "view": "front or side",
           "status": "front works in tests (Dec 16, more-bent knee); side to test"
+        },
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
         }
       ],
       "sources": []
@@ -1224,6 +1284,183 @@ window.BALLET_CONTENT = {
       "sources": []
     },
     {
+      "id": "ph-s1",
+      "placeholder": true,
+      "slot": "Plank (core strength)",
+      "name": "Placeholder S1",
+      "level": "conditioning",
+      "category": "conditioning",
+      "status": "draft",
+      "lockedUntilSetup": false,
+      "prerequisites": [],
+      "cues": [
+        "Placeholder cue 1 for S1. Real cues come from verified sources.",
+        "Placeholder cue 2 for S1."
+      ],
+      "commonMistakes": [],
+      "bodyCheckpoints": [],
+      "selfChecks": [],
+      "tempo": {
+        "bpm": 60,
+        "counts": 8,
+        "note": "placeholder: hold times only from sources"
+      },
+      "figure": "ph-still",
+      "demoRef": null,
+      "readinessCriteria": [],
+      "checks": [],
+      "sources": []
+    },
+    {
+      "id": "ph-s2",
+      "placeholder": true,
+      "slot": "Butterfly stretch (hips)",
+      "name": "Placeholder S2",
+      "level": "conditioning",
+      "category": "conditioning",
+      "status": "draft",
+      "lockedUntilSetup": false,
+      "prerequisites": [],
+      "cues": [
+        "Placeholder cue 1 for S2. Real cues come from verified sources.",
+        "Placeholder cue 2 for S2."
+      ],
+      "commonMistakes": [],
+      "bodyCheckpoints": [],
+      "selfChecks": [],
+      "tempo": {
+        "bpm": 60,
+        "counts": 8,
+        "note": "placeholder: hold times only from sources"
+      },
+      "figure": "ph-still",
+      "demoRef": null,
+      "readinessCriteria": [],
+      "checks": [],
+      "sources": []
+    },
+    {
+      "id": "ph-s3",
+      "placeholder": true,
+      "slot": "Frog stretch (hips)",
+      "name": "Placeholder S3",
+      "level": "conditioning",
+      "category": "conditioning",
+      "status": "draft",
+      "lockedUntilSetup": false,
+      "prerequisites": [],
+      "cues": [
+        "Placeholder cue 1 for S3. Real cues come from verified sources.",
+        "Placeholder cue 2 for S3."
+      ],
+      "commonMistakes": [],
+      "bodyCheckpoints": [],
+      "selfChecks": [],
+      "tempo": {
+        "bpm": 60,
+        "counts": 8,
+        "note": "placeholder: hold times only from sources"
+      },
+      "figure": "ph-still",
+      "demoRef": null,
+      "readinessCriteria": [],
+      "checks": [],
+      "sources": []
+    },
+    {
+      "id": "ph-s4",
+      "placeholder": true,
+      "slot": "Seated forward fold (hamstrings)",
+      "name": "Placeholder S4",
+      "level": "conditioning",
+      "category": "conditioning",
+      "status": "draft",
+      "lockedUntilSetup": false,
+      "prerequisites": [],
+      "cues": [
+        "Placeholder cue 1 for S4. Real cues come from verified sources.",
+        "Placeholder cue 2 for S4."
+      ],
+      "commonMistakes": [],
+      "bodyCheckpoints": [],
+      "selfChecks": [],
+      "tempo": {
+        "bpm": 60,
+        "counts": 8,
+        "note": "placeholder: hold times only from sources"
+      },
+      "figure": "ph-still",
+      "demoRef": null,
+      "readinessCriteria": [],
+      "checks": [],
+      "sources": []
+    },
+    {
+      "id": "ph-s5",
+      "placeholder": true,
+      "slot": "Pointing and flexing (feet and ankles)",
+      "name": "Placeholder S5",
+      "level": "conditioning",
+      "category": "conditioning",
+      "status": "draft",
+      "lockedUntilSetup": false,
+      "prerequisites": [],
+      "cues": [
+        "Placeholder cue 1 for S5. Real cues come from verified sources.",
+        "Placeholder cue 2 for S5."
+      ],
+      "commonMistakes": [],
+      "bodyCheckpoints": [],
+      "selfChecks": [],
+      "tempo": {
+        "bpm": 60,
+        "counts": 8,
+        "note": "placeholder tempo"
+      },
+      "figure": "ph-still",
+      "demoRef": null,
+      "readinessCriteria": [],
+      "checks": [],
+      "sources": []
+    },
+    {
+      "id": "ph-combo",
+      "placeholder": true,
+      "slot": "A combination from class, learned in sections",
+      "name": "Placeholder COMBO",
+      "level": "practice",
+      "category": "practice",
+      "status": "draft",
+      "lockedUntilSetup": false,
+      "prerequisites": [],
+      "cues": [
+        "Placeholder cue 1 for COMBO. Real cues come from verified sources.",
+        "Placeholder cue 2 for COMBO."
+      ],
+      "commonMistakes": [],
+      "bodyCheckpoints": [],
+      "selfChecks": [
+        "Placeholder question 1 for COMBO?",
+        "Placeholder question 2 for COMBO?"
+      ],
+      "tempo": {
+        "bpm": 60,
+        "counts": 8,
+        "note": "placeholder tempo"
+      },
+      "figure": "ph-bend",
+      "demoRef": null,
+      "readinessCriteria": [],
+      "checks": [
+        {
+          "measure": "placement-hold",
+          "view": "front or side",
+          "status": "new Dec 17: start vs middle vs end; to test"
+        }
+      ],
+      "sources": []
+    },
+    {
       "id": "ph-warmup",
       "placeholder": true,
       "slot": "Warm-up",
@@ -1310,6 +1547,54 @@ window.BALLET_CONTENT = {
   ],
   "routines": [
     {
+      "id": "strength-stretch",
+      "name": "Strength and stretch",
+      "targetMinutes": 8,
+      "lockedUntilSetup": false,
+      "parts": [
+        {
+          "type": "note",
+          "text": "Stretch gently. Never force it, never bounce, and never press on your knees. If anything hurts, stop."
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-warmup",
+          "side": "both",
+          "reps": 20
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s1",
+          "side": "both",
+          "reps": 4
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s2",
+          "side": "both",
+          "reps": 8
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s3",
+          "side": "both",
+          "reps": 8
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s4",
+          "side": "both",
+          "reps": 8
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s5",
+          "side": "right-left",
+          "reps": 6
+        }
+      ]
+    },
+    {
       "id": "short-barre",
       "name": "Short barre",
       "targetMinutes": 20,
@@ -1329,15 +1614,25 @@ window.BALLET_CONTENT = {
         },
         {
           "type": "exercise",
-          "skill": "ph-f1",
-          "side": "both",
-          "reps": 7
+          "skill": "ph-f2",
+          "side": "right-left",
+          "reps": 8,
+          "bpm": 50,
+          "tempoNote": "slow (placeholder tempo)"
         },
         {
           "type": "exercise",
-          "skill": "ph-f2",
-          "side": "right-left",
-          "reps": 10
+          "skill": "ph-f6",
+          "side": "both",
+          "reps": 10,
+          "bpm": 50,
+          "tempoNote": "slow (placeholder tempo)"
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-f1",
+          "side": "both",
+          "reps": 7
         },
         {
           "type": "exercise",
@@ -1356,12 +1651,6 @@ window.BALLET_CONTENT = {
           "skill": "ph-f5",
           "side": "right-left",
           "reps": 8
-        },
-        {
-          "type": "exercise",
-          "skill": "ph-f6",
-          "side": "both",
-          "reps": 13
         },
         {
           "type": "note",
@@ -1604,6 +1893,63 @@ window.BALLET_CONTENT = {
           "reps": 1
         }
       ]
+    },
+    {
+      "id": "learn-combination",
+      "name": "Learn a combination in sections",
+      "targetMinutes": 12,
+      "lockedUntilSetup": false,
+      "parts": [
+        {
+          "type": "greeting",
+          "skill": "ph-greeting",
+          "side": "both",
+          "reps": 1
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-warmup",
+          "side": "both",
+          "reps": 30
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-combo",
+          "side": "both",
+          "reps": 2,
+          "sections": [
+            8,
+            8,
+            8,
+            8
+          ]
+        },
+        {
+          "type": "freeDance",
+          "seconds": 120
+        },
+        {
+          "type": "reverence",
+          "skill": "ph-reverence",
+          "side": "both",
+          "reps": 1
+        }
+      ]
     }
-  ]
+  ],
+  "placementCheckpoint": {
+    "text": "Check your arms, ribs and hips, then shoulders and knees.",
+    "from": "His teacher's report, December 2026 (passed on by a grown-up). Check the wording in the content chat.",
+    "categories": [
+      "barre",
+      "centre",
+      "practice"
+    ]
+  },
+  "sectionWords": {
+    "mark": "Mark it: small, thinking about your placement.",
+    "do": "Now dance it.",
+    "join": "Join it to the sections before.",
+    "from": "His teacher's report, December 2026 (practise new combinations in small sections, marked, then join them). Check the wording in the content chat."
+  }
 };

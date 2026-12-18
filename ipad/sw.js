@@ -12,13 +12,14 @@
 
   Only the app's own files pass through here. His videos never do.
 */
-const VERSION = 'ipad-9';
+const VERSION = 'ipad-10';
 const CACHE = 'ballet-' + VERSION;
 
 const ASSETS = [
   './',
   'index.html',
   'analysis.js',
+  'tests.js',
   'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
   '../tv/content/skills.js',

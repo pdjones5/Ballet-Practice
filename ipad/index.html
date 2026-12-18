@@ -48,6 +48,19 @@
   #tv li { font-size: 3.2vh; margin: 1.2vh 0; }
   #tv .hurt { font-size: 3vh; }
   #tv .note { font-size: 2.4vh; }
+  .checkpoint { color: #b9f3c8; margin: 4px 0 10px; }
+  details.tests > summary { cursor: pointer; font-size: 20px; font-weight: 600; }
+  .test { border-top: 1px solid #3a3350; padding: 12px 0; }
+  .test h3 { margin: 0 0 4px; font-size: 19px; }
+  .test ol { margin: 6px 0; padding-left: 22px; }
+  .test .q { margin: 8px 0 2px; }
+  .test textarea { width: 100%; min-height: 54px; font: inherit; font-size: 16px; border-radius: 8px; border: 0; padding: 8px; background: #2a2438; color: #fff; }
+  .opt { margin: 2px 6px 2px 0; padding: 6px 12px; font-size: 16px; background: #3a3350; }
+  .opt.on { background: #6b56c8; outline: 2px solid #cbbcff; }
+  .auto-ok::before { content: "✓ "; color: #9fe6b0; } .auto-warn::before { content: "! "; color: #ffcf8a; } .auto-info::before { content: "• "; color: #b9b1c9; }
+  .done { color: #9fe6b0; font-size: 16px; }
+  #lag { position: fixed; inset: 0; background: #000; color: #fff; display: none; z-index: 6; align-items: center; justify-content: center;
+    font: 22vw/1 ui-monospace, Menlo, monospace; }
 </style>
 </head>
 <body>
@@ -57,6 +70,21 @@
   <span class="note">Your video stays on this iPad. Nothing is uploaded.</span>
 </header>
 <main>
+  <section>
+    <details class="tests" id="testsBox">
+      <summary>Grown-ups: tests to film, and notes to send back</summary>
+      <p class="note">Each test says what to film. Film it with the Camera app, then tap “Choose this test’s clip”: the page checks it by
+        itself and asks you a question or two. When you’ve done what you can, tap “Send all test results” once and send the files on.
+        Only numbers and your answers are sent, never the video.</p>
+      <div id="testList"></div>
+      <div class="row">
+        <button id="sendTests">Send all test results</button>
+        <button id="clearTests" class="quiet">Clear test results</button>
+      </div>
+      <div id="testStatus" class="note"></div>
+    </details>
+  </section>
+
   <section>
     <h2>1. Which skill?</h2>
     <label>Skill <select id="skill"></select></label>
@@ -112,12 +140,14 @@
 </main>
 
 <div id="tv"></div>
+<div id="lag"></div>
 <video id="vid" playsinline muted></video>
 
 <script src="../tv/content/skills.js"></script>
 <script src="../tv/js/library.js"></script>
 <script src="../tv/js/figure.js"></script>
 <script src="analysis.js"></script>
+<script src="tests.js"></script>
 <script type="module">
 // The tracker is kept in this app (vendor/mediapipe, MediaPipe 0.10.35, same checked copy as the soccer app):
 // nothing is downloaded from anywhere else, and the page's security rule blocks any other connection.
@@ -128,7 +158,7 @@ const FILESET = { wasmLoaderPath: TRACKER + "vision_wasm_internal.js", wasmBinar
 const MODEL = TRACKER + "pose_landmarker_lite.task";
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],
   [27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
-const C = window.BALLET_CONTENT, L = window.BalletLib, F = window.BalletFigure, A = window.BalletAnalysis;
+const C = window.BALLET_CONTENT, L = window.BalletLib, F = window.BalletFigure, A = window.BalletAnalysis, T = window.BalletTests;
 const $ = id => document.getElementById(id);
 const video = $("vid"), canvas = $("out"), ctx = canvas.getContext("2d"), gctx = $("guide").getContext("2d");
 const HIST_KEY = "bp_ipad_history", PREVIEW_KEY = "bp_ipad_preview";
@@ -136,13 +166,17 @@ const LABELS = {
   bends: ["Bends counted", ""], secondsPerBend: ["Seconds between bends", " s"], depthSpread: ["Spread of bend depths", "°"],
   maxLeftRightGap: ["Biggest left/right knee gap", "°"], maxLeanChange: ["Most the body tipped", "°"],
   jumps: ["Jumps found", ""], landingSpread: ["Spread of landing knee bends", "°"], longestStill: ["Longest still moment", " s"],
-  armDiff: ["Arm height difference", "°"]
+  armDiff: ["Arm height difference", "°"],
+  placementLean: ["Placement: most the lean changed", "°"], placementShoulders: ["Placement: most the shoulders changed", "°"],
+  placementHips: ["Placement: most the hips changed", "°"], placementKnees: ["Placement: most a knee moved over the foot", "°"],
+  placementArms: ["Placement: most the arms changed", "°"]
 };
+const TEST_KEY = "bp_ipad_tests", TEST_CSV = "bp_ipad_test_csv_";
 const CUE_ONLY = { "tendu-checks": "not measured yet", "start-position": "not measured yet", "cues-only": "the app can't judge this from video" };
 const VIEW_WORD = { side: "the side", front: "the front" };
 
 let landmarker = null, delegateUsed = "", running = false, lastVideoTime = -1, lastTs = 0;
-let frames = [], marks = [], report = null, clipSkill = null, playing = false;
+let frames = [], marks = [], report = null, clipSkill = null, clipView = "auto", clipTest = null, playing = false;
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function setStatus(t, cls) { $("status").textContent = t; $("status").className = cls || "note"; }
@@ -153,7 +187,8 @@ function fmtDate(ts) { return new Date(ts).toLocaleDateString("en-GB", { weekday
 // ---------- skill choice ----------
 function mapSkills() {
   const preview = $("preview").checked;
-  return C.skills.filter(s => s.category !== "ceremony" && s.category !== "warmup" && (preview || L.isLive(s)));
+  // not greeting/reverence, warm-up, or strength and stretch (nothing to film there); the combination slot is included
+  return C.skills.filter(s => ["ceremony", "warmup", "conditioning"].indexOf(s.category) < 0 && (preview || L.isLive(s)));
 }
 function currentSkill() { return L.byId(C.skills, $("skill").value) || null; }
 function fillSkills() {
@@ -255,10 +290,14 @@ async function stepThrough() {
 }
 
 let trackerUsed = false;
-async function startTracking(file) {
+// test: one of the grown-ups' tests (its own skill and view), or null for an ordinary clip
+async function startTracking(file, test) {
   if (!landmarker) { setStatus("The tracker isn't ready yet.", "bad"); return; }
-  clipSkill = currentSkill();
+  clipTest = test || null;
+  clipSkill = test ? L.byId(C.skills, test.skill) : currentSkill();
+  clipView = test ? test.view : $("view").value;
   if (!clipSkill) { setStatus("Choose a skill first.", "bad"); return; }
+  if (test) { $("status").scrollIntoView({ behavior: "smooth", block: "center" }); }
   // A fresh tracker for every clip: it smooths using earlier frames, so this keeps runs repeatable.
   if (trackerUsed) { await loadModel(); if (!landmarker) { return; } }
   trackerUsed = true;
@@ -276,17 +315,18 @@ video.addEventListener("ended", () => { if (playing) { playing = false; } });
 
 // ---------- results ----------
 function finish() {
-  report = A.analyse(frames, clipSkill, $("view").value);
+  report = A.analyse(frames, clipSkill, clipView);
   const entry = { ts: Date.now(), view: report.view, clearPct: report.clearPct, duration: +report.duration.toFixed(1),
     metrics: report.metrics, focus: report.focus ? report.focus.text : null };
   const hist = read(HIST_KEY, {}), list = hist[clipSkill.id] || [];
   // compare only with the last clip filmed from the same side (front and side numbers don't match up)
   const same = list.filter(e => e.view === report.view);
   const last = same.length ? same[same.length - 1] : null;
-  if (frames.some(f => f.person)) {
+  if (clipTest) { saveTestResult(); }
+  else if (frames.some(f => f.person)) {
     list.push(entry); hist[clipSkill.id] = list.slice(-20); write(HIST_KEY, hist);
   }
-  renderReport(last);
+  renderReport(clipTest ? null : last);
   setStatus("Done. " + frames.length + " frames looked at (" + delegateUsed + ").", "ok");
   $("results").hidden = false;
   buildJumpButtons();
@@ -299,8 +339,12 @@ function renderReport(last) {
   const r = report, s = clipSkill;
   let html = "<p><b>" + esc(s.name) + "</b>" + (L.isLive(s) ? "" : ' <span class="note">(draft, for testing)</span>') +
     ". Filmed from " + esc(VIEW_WORD[r.view] || "an angle") + ". I could see " + r.clearPct + "% of it clearly.</p>";
+  if (clipTest) { html += '<p class="note">This was the test “' + esc(clipTest.title) + '”. Its results are in the tests list at the top.</p>'; }
   if (r.focus) {
     html += '<div class="focus">' + esc(r.focus.text) + "</div>";
+    if (r.focus.measure === "placement" && C.placementCheckpoint) {
+      html += '<p class="checkpoint">Your teacher’s checkpoint: ' + esc(C.placementCheckpoint.text) + "</p>";
+    }
     if (s.cues && s.cues.length) {
       html += '<p class="note">From this skill’s notes:</p><ul>' + s.cues.map(c => "<li>" + esc(c) + "</li>").join("") + "</ul>";
     }
@@ -308,6 +352,16 @@ function renderReport(last) {
     html += '<div class="focus">Nothing stood out in what I could measure. Thank you for filming it.</div>';
   }
   if (r.observations.length) { html += "<ul>" + r.observations.map(o => "<li>" + esc(o) + "</li>").join("") + "</ul>"; }
+  if (r.placement && r.placement.rows.length) {
+    const segs = r.placement.segments;
+    html += "<p><b>From the " + esc(segs[0]) + " onwards</b> (how much each changed since the " + esc(segs[0]) + ")</p><table><tr><th></th>" +
+      segs.slice(1).map(x => "<th>" + esc(x) + "</th>").join("") + "</tr>" +
+      r.placement.rows.map(row => "<tr><td>" + esc(row.label) + "</td>" + row.values.slice(1).map(v => {
+        if (v === null) { return "<td>–</td>"; }
+        const d = Math.abs(v - row.values[0]);
+        return "<td>" + Math.round(d) + "°" + (d <= A.SETTINGS.wobble ? ' <span class="note">(about the same)</span>' : "") + "</td>";
+      }).join("") + "</tr>").join("") + "</table>";
+  }
   if (r.looks.length > 1) {
     html += '<p class="note">Also worth a look another day:</p><ul>' + r.looks.slice(1).map(l => "<li>" + esc(l.text) + "</li>").join("") + "</ul>";
   }
@@ -409,8 +463,7 @@ function showTv() {
 $("tv").addEventListener("click", () => { $("tv").style.display = "none"; });
 
 // ---------- CSV of the numbers (no video) ----------
-function saveCsv() {
-  if (!frames.length) { return; }
+function makeCsv() {
   const pts = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
   const head = ["video_time_s", "person_found", "clear", "left_knee_deg", "right_knee_deg", "torso_lean_deg"];
   pts.forEach(p => head.push("lm" + p + "_x", "lm" + p + "_y", "lm" + p + "_vis"));
@@ -425,18 +478,130 @@ function saveCsv() {
     lines.push(row.join(","));
   });
   const name = "look-back-" + clipSkill.id + "-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".csv";
-  const blob = new Blob([lines.join("\n")], { type: "text/csv" });
-  // On the iPad: the share sheet (AirDrop to the Mac, or Save to Files). Elsewhere: a normal download.
-  const file = typeof File === "function" ? new File([blob], name, { type: "text/csv" }) : null;
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-    navigator.share({ files: [file] }).then(() => setStatus("Shared.", "ok")).catch(() => {});
+  return { name, text: lines.join("\n") };
+}
+function shareFiles(files, doneText) {
+  // On the iPad: the share sheet (AirDrop to the Mac, Save to Files, Mail...). Elsewhere: normal downloads.
+  const list = typeof File === "function" ? files.map(f => new File([f.text], f.name, { type: f.type || "text/plain" })) : null;
+  if (list && navigator.canShare && navigator.canShare({ files: list })) {
+    navigator.share({ files: list }).then(() => setStatus(doneText || "Shared.", "ok")).catch(() => {});
     return;
   }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
+  files.forEach(f => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([f.text], { type: f.type || "text/plain" })); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
   setStatus("Saved. On the iPad it goes to Files, in Downloads.", "ok");
 }
+function saveCsv() {
+  if (!frames.length) { return; }
+  const c = makeCsv();
+  shareFiles([{ name: c.name, text: c.text, type: "text/csv" }]);
+}
+
+// ---------- grown-ups' tests (Dec 17): film, auto-check, answer, send once ----------
+function testResults() { return read(TEST_KEY, {}); }
+function saveTestResult() {
+  const all = testResults(), res = all[clipTest.id] || { answers: {} };
+  res.ts = Date.now();
+  res.auto = clipTest.auto ? clipTest.auto(report) : [];
+  res.summary = T.summary(report);
+  all[clipTest.id] = res; write(TEST_KEY, all);
+  // the numbers (no video) for the report; if the iPad's storage is full, the report still has the summary
+  try { localStorage.setItem(TEST_CSV + clipTest.id, makeCsv().text); } catch (e) { console.log("CSV not kept", e); }
+  renderTests(clipTest.id);
+}
+function setAnswer(testId, qId, value) {
+  const all = testResults(), res = all[testId] || { answers: {} };
+  res.answers = res.answers || {}; res.answers[qId] = value;
+  all[testId] = res; write(TEST_KEY, all);
+}
+function renderTests(openId) {
+  const all = testResults(), box = $("testList");
+  box.innerHTML = "";
+  let doneCount = 0;
+  T.TESTS.forEach(t => {
+    const res = all[t.id] || {}, answers = res.answers || {};
+    const answered = (t.questions || []).filter(q => answers[q.id]).length;
+    const done = t.group === "film" ? !!res.ts : answered > 0;
+    if (done) { doneCount++; }
+    const card = document.createElement("div"); card.className = "test"; card.id = "test-" + t.id;
+    let html = "<h3>" + esc(t.title) + (done ? ' <span class="done">' + (t.group === "film" ? "✓ looked at " + esc(fmtDate(res.ts)) : "✓ answered") + "</span>" : "") + "</h3>" +
+      '<div class="note">' + esc(t.why) + "</div>";
+    const steps = t.film || t.steps;
+    if (steps) { html += "<ol>" + steps.map(x => "<li>" + esc(x) + "</li>").join("") + "</ol>"; }
+    if (t.needsSetup) { html += '<p class="hurt">Jumps: only once the floor and space have been checked. If anything hurts, stop.</p>'; }
+    if (res.auto && res.auto.length) {
+      html += '<p class="q"><b>What the page found</b></p><ul style="list-style:none;padding-left:4px">' +
+        res.auto.map(x => '<li class="auto-' + esc(x.kind) + '">' + esc(x.text) + "</li>").join("") + "</ul>";
+    }
+    card.innerHTML = html;
+    if (t.film) {
+      const row = document.createElement("div"); row.className = "row";
+      const lab = document.createElement("label"); lab.className = "pick";
+      lab.textContent = res.ts ? "Choose this test’s clip again" : "Choose this test’s clip";
+      const inp = document.createElement("input"); inp.type = "file"; inp.accept = "video/*";
+      inp.addEventListener("change", () => { const f = inp.files && inp.files[0]; if (f) { startTracking(f, t); } inp.value = ""; });
+      lab.appendChild(inp); row.appendChild(lab); card.appendChild(row);
+    }
+    if (t.lagClock) {
+      const b = document.createElement("button"); b.textContent = "Show the lag clock"; b.onclick = showLagClock;
+      const row = document.createElement("div"); row.className = "row"; row.appendChild(b); card.appendChild(row);
+    }
+    // questions: shown once the clip has been looked at (or straight away for notes)
+    if (t.questions && (t.group !== "film" || res.ts)) {
+      t.questions.forEach(q => {
+        const p = document.createElement("div"); p.className = "q"; p.textContent = q.q; card.appendChild(p);
+        if (q.text) {
+          const ta = document.createElement("textarea"); ta.value = answers[q.id] || "";
+          ta.addEventListener("change", () => setAnswer(t.id, q.id, ta.value.trim()));
+          card.appendChild(ta);
+        } else {
+          const row = document.createElement("div");
+          q.options.forEach(o => {
+            const b = document.createElement("button"); b.className = "opt" + (answers[q.id] === o ? " on" : ""); b.textContent = o;
+            b.onclick = () => { setAnswer(t.id, q.id, o); row.querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b)); };
+            row.appendChild(b);
+          });
+          card.appendChild(row);
+        }
+      });
+    }
+    box.appendChild(card);
+  });
+  $("testStatus").textContent = doneCount + " of " + T.TESTS.length + " done. Do them in any order; skip any you can’t do yet.";
+  if (openId) {
+    $("testsBox").open = true;
+    const c = $("test-" + openId); if (c) { setTimeout(() => c.scrollIntoView({ behavior: "smooth", block: "start" }), 300); }
+  }
+}
+function sendTests() {
+  // a typed answer still being edited counts too
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  const all = testResults(), stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+  const files = [{ name: "ballet-test-results-" + stamp + ".txt", text: T.reportText(all, APP_VERSION, new Date().toString().slice(0, 24)) }];
+  T.TESTS.forEach(t => {
+    const csv = localStorage.getItem(TEST_CSV + t.id);
+    if (csv && all[t.id] && all[t.id].ts) { files.push({ name: "test-" + t.id + ".csv", text: csv, type: "text/csv" }); }
+  });
+  $("testStatus").textContent = "Sending " + files.length + " file" + (files.length === 1 ? "" : "s") + ": the report and the numbers of each test clip.";
+  shareFiles(files, "Sent. Thank you.");
+}
+function clearTests() {
+  if (!confirm("Clear all test results and answers on this iPad?")) { return; }
+  T.TESTS.forEach(t => localStorage.removeItem(TEST_CSV + t.id));
+  localStorage.removeItem(TEST_KEY); renderTests();
+}
+// a big running clock for the AirPlay lag test: photograph the iPad and the TV together
+let lagRaf = null;
+function showLagClock() {
+  const el = $("lag"); el.style.display = "flex";
+  const t0 = performance.now();
+  const tick = () => { el.textContent = ((performance.now() - t0) / 1000).toFixed(2); lagRaf = requestAnimationFrame(tick); };
+  tick();
+}
+$("lag").addEventListener("click", () => { cancelAnimationFrame(lagRaf); $("lag").style.display = "none"; });
 
 // ---------- wiring ----------
 $("preview").checked = read(PREVIEW_KEY, false);
@@ -447,15 +612,18 @@ $("playBtn").addEventListener("click", () => play(0.5, 0));
 $("fullBtn").addEventListener("click", () => play(1, 0));
 $("tvBtn").addEventListener("click", showTv);
 $("csvBtn").addEventListener("click", saveCsv);
+$("sendTests").addEventListener("click", sendTests);
+$("clearTests").addEventListener("click", clearTests);
 $("clearHist").addEventListener("click", () => {
   const s = currentSkill(); if (!s) { return; }
   if (!confirm("Forget the saved numbers for " + s.name + "?")) { return; }
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-9";
+const APP_VERSION = "ipad-10";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 fillSkills();
+renderTests();
 drawGuideIdle();
 function drawGuideIdle() { gctx.fillStyle = "#2a2438"; gctx.fillRect(0, 0, 480, 480); }
 loadModel();

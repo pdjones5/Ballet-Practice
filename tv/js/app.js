@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.4.0';
+  var VERSION = '0.5.0';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -302,10 +302,11 @@
     if (!S.wrapping && (part.type === 'exercise' || part.type === 'note') && remainingMs() <= reserveMs(S.idx)) {
       S.wrapping = true;
       var j = findPart('freeDance');
+      var hasFree = j >= 0;
       if (j < 0) { j = findPart('reverence'); }
       if (j < 0) { finish('time'); return; }
       S.idx = j - 1;
-      toast('That’s nearly our time for today, so let’s finish with a little free dance.');
+      toast(hasFree ? 'That’s nearly our time for today, so let’s finish with a little free dance.' : 'That’s nearly our time for today. Let’s finish properly.');
       nextPart();
       return;
     }
@@ -342,7 +343,17 @@
     var tempo = skill.tempo || {};
     var bpm = part.bpm || tempo.bpm || 72, counts = tempo.counts || fig.counts, reps = part.reps || 1;
     var phases = [{ kind: 'lead', beats: L.LEAD_IN, side: part.side === 'right-left' ? 'right' : null }];
-    if (part.side === 'right-left') {
+    if (part.sections && part.sections.length) {
+      // learning a combination in sections: mark each, dance it, join it to the ones before (Dec 17)
+      phases = [];
+      for (var rp = 0; rp < reps; rp++) {
+        var steps = L.sectionSteps(part, counts);
+        for (var st = 0; st < steps.length; st++) {
+          phases.push({ kind: steps[st].kind === 'lead' ? 'lead' : 'move', step: steps[st].kind, section: steps[st].section,
+            beats: steps[st].beats, side: null });
+        }
+      }
+    } else if (part.side === 'right-left') {
       phases.push({ kind: 'move', beats: counts * reps, side: 'right' });
       phases.push({ kind: 'turn', beats: L.TURN_COUNTS, side: 'left' });
       phases.push({ kind: 'move', beats: counts * reps, side: 'left' });
@@ -356,6 +367,10 @@
     var title = part.type === 'greeting' ? 'Greeting' : part.type === 'reverence' ? 'Reverence' : skill.name;
     var started = Date.now();
     var ui = {};
+    // His teacher's placement checkpoint (Dec 17): at the start of each exercise, at transitions and on the final counts
+    var pc = C.placementCheckpoint;
+    var showCheckpoint = !!(pc && pc.text && part.type === 'exercise' && (pc.categories || []).indexOf(skill.category) >= 0);
+    var words = C.sectionWords || {};
 
     show('session', function (root) {
       var wrap = add(root, h('div', 'sess'));
@@ -370,6 +385,7 @@
       ui.side = add(info, h('div', 'side', ''));
       ui.count = add(info, h('div', 'countbig', ''));
       ui.phase = add(info, h('div', 'phase', ''));
+      ui.check = add(info, h('div', 'checkpoint', ''));
       for (var c = 0; c < skill.cues.length && c < 2; c++) { add(info, h('div', 'cue', '• ' + skill.cues[c])); }
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
@@ -426,17 +442,27 @@
       if (beat !== lastBeat) { lastBeat = beat; A.count(beatTotal++, bpm); }
 
       var sideText = ph.side === 'right' ? 'Right side' : ph.side === 'left' ? 'Left side' : '';
+      if (ph.section) { sideText = ph.step === 'join' ? 'Sections 1 to ' + ph.section : 'Section ' + ph.section; }
       ui.side.textContent = sideText;
+      var atCheckpoint = ph.kind === 'lead' || ph.kind === 'turn' || (ph.kind === 'move' && beat >= ph.beats - 4);
+      var checkText = showCheckpoint && atCheckpoint ? pc.text : '';
+      if (ui.check.textContent !== checkText) { ui.check.textContent = checkText; }
       var pose;
       if (ph.kind === 'lead') {
         ui.count.innerHTML = '';
         ui.count.appendChild(document.createTextNode(String(5 + beat)));
-        ui.phase.textContent = 'Get ready…';
+        ui.phase.textContent = ph.section ? 'Get ready for section ' + ph.section + '…' : 'Get ready…';
         pose = F.poseAt(fig, 0, ph.side === 'left');
       } else if (ph.kind === 'turn') {
         ui.count.textContent = '';
         ui.phase.textContent = 'Turn round for the other side';
         pose = F.poseAt(fig, 0, true);
+      } else if (ph.section) {
+        ui.count.innerHTML = '';
+        ui.count.appendChild(document.createTextNode(String(beat + 1)));
+        add(ui.count, h('small', null, ' of ' + ph.beats));
+        ui.phase.textContent = words[ph.step] || '';
+        pose = F.poseAt(fig, beatF % fig.counts, false);
       } else {
         var inPhrase = beat % counts, set = Math.floor(beat / counts) + 1;
         ui.count.innerHTML = '';
@@ -531,7 +557,7 @@
         add(root, h('p', 'sub', 'You practised for ' + mins + ' minute' + (mins === 1 ? '' : 's') + '.'));
       } else {
         add(root, h('div', 'hello', 'Lovely work. That’s today’s practice finished.'));
-        add(root, h('p', 'sub', 'You practised for ' + mins + ' minutes. Have a drink of water and a rest.'));
+        add(root, h('p', 'sub', 'You practised for ' + mins + ' minute' + (mins === 1 ? '' : 's') + '. Have a drink of water and a rest.'));
       }
       add(root, btn('Back to the start', goHome, 'primary'));
     }, goHome);

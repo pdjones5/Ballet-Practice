@@ -73,6 +73,7 @@ button[disabled] { opacity: 0.45; }
 .sess .countbig { font-size: 260px; line-height: 1; color: #f4f1ea; margin: 10px 0; }
 .sess .countbig small { font-size: 60px; color: #8d869b; }
 .sess .phase { font-size: 46px; color: #ffd36b; min-height: 60px; }
+.sess .checkpoint { font-size: 34px; color: #b9f3c8; min-height: 46px; margin-top: 8px; }
 .sess .cue { font-size: 32px; color: #d6d0e2; margin: 6px 0; }
 .foot { position: absolute; bottom: 24px; left: 70px; right: 70px; font-size: 28px; color: #a59fb3; display: flex; justify-content: space-between; }
 .paused { position: absolute; top: 380px; left: 0; width: 1920px; text-align: center; font-size: 120px; color: #f0c674; }

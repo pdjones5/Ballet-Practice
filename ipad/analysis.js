@@ -22,6 +22,9 @@
     still: { band: 0.015, minSeconds: 0.5, skipEnds: 1.5 },
     // when an observation becomes "something to look at"
     look: { evenness: 15, depthSpread: 15, leanChange: 8, landingSpread: 20, armDiff: 15 },
+    // Placement held through a clip (Dec 17, from his teacher's report): start vs middle vs end, compared with himself.
+    // PROVISIONAL limits (degrees of change from the start), to tune on combination clips.
+    placement: { lean: 6, shoulders: 5, hips: 5, knees: 8, arms: 15, minFrames: 5, bentKnee: 150 },
     // The tracker's reading of the same frame differs by a few degrees between runs on the iPad (Dec 16: typically 1,
     // sometimes 4+). Something is flagged only if it clears its limit by more than this, so a borderline clip doesn't
     // flip between "flagged" and "not" from run to run.
@@ -44,6 +47,17 @@
     return Math.acos(Math.max(-1, Math.min(1, dy / m))) * 180 / Math.PI;
   }
 
+  // Tilt of the line from his right point to his left point: + = his left side higher (degrees, from the front).
+  function tilt(left, right, ar) {
+    return Math.atan2(right.y - left.y, Math.abs(left.x - right.x) * ar) * 180 / Math.PI;
+  }
+  // From the front: how far the knee sits outside (+) or inside (-) the toe, as an angle down the shin.
+  // His left leg is on the right of the picture (the iPad's main camera doesn't mirror).
+  function kneeOverToe(knee, ankle, toe, isLeft, ar) {
+    var out = (isLeft ? knee.x - toe.x : toe.x - knee.x) * ar, down = Math.max(1e-6, ankle.y - knee.y);
+    return Math.atan2(out, down) * 180 / Math.PI;
+  }
+
   // One frame from MediaPipe's 33 landmarks (normalised x, y, visibility). ar = video width / height.
   function frameFromLandmarks(t, lm, ar) {
     if (!lm) { return { t: t, person: false }; }
@@ -60,7 +74,10 @@
       shoulderW: dist(lm[11], lm[12], ar), torsoLen: dist(sho, hip, ar),
       hipX: hip.x * ar, hipY: hip.y, ankleY: Math.max(lm[27].y, lm[28].y), legLen: Math.max(legL, legR),
       lArm: v(13) > 0.5 && v(11) > 0.5 ? armElevation(lm[11], lm[13], ar) : null,
-      rArm: v(14) > 0.5 && v(12) > 0.5 ? armElevation(lm[12], lm[14], ar) : null
+      rArm: v(14) > 0.5 && v(12) > 0.5 ? armElevation(lm[12], lm[14], ar) : null,
+      shoulderTilt: tilt(lm[11], lm[12], ar), hipTilt: tilt(lm[23], lm[24], ar),
+      lKneeToe: lm[31] && v(31) > 0.5 ? kneeOverToe(lm[25], lm[27], lm[31], true, ar) : null,
+      rKneeToe: lm[32] && v(32) > 0.5 ? kneeOverToe(lm[26], lm[28], lm[32], false, ar) : null
     };
   }
 
@@ -268,9 +285,98 @@
     return best >= s.minSeconds ? { seconds: best, at: bestAt } : { seconds: 0, at: null };
   }
 
+  // ---------- placement held from start to end (Dec 17) ----------
+  // His teacher: technique slips as combinations get harder. So: compare the start of a clip with its middle and end.
+  // With 2+ clear bends (pliés, fondus), the same moment of each is compared: the lower half of the first, middle and
+  // last bend. Otherwise the clip's clear frames are split into thirds. Each number is the median over that part.
+  function placementDrift(frames, clear, view, bends, bendSignal, base, withArms) {
+    var P = SETTINGS.placement, segs = [], basis;
+    var cb = (bends || []).filter(function (b) { return b.clear && b.depth !== null; });
+    function lowerHalf(b) {
+      var idx = [], cut = (b.depth + base) / 2;
+      for (var i = b.from; i <= b.to; i++) { if (clear[i] && frames[i].person && bendSignal[i] !== null && bendSignal[i] <= cut) { idx.push(i); } }
+      return idx;
+    }
+    if (cb.length >= 2 && bendSignal && base !== null && base !== undefined) {
+      basis = 'bends';
+      segs.push({ label: 'first bend', idx: lowerHalf(cb[0]) });
+      if (cb.length >= 3) { segs.push({ label: 'middle bend', idx: lowerHalf(cb[Math.floor(cb.length / 2)]) }); }
+      segs.push({ label: 'last bend', idx: lowerHalf(cb[cb.length - 1]) });
+    } else {
+      basis = 'thirds';
+      var ok = [];
+      for (var i = 0; i < frames.length; i++) { if (clear[i] && frames[i].person) { ok.push(i); } }
+      if (ok.length < 3 * P.minFrames) { return null; }
+      var t0 = frames[ok[0]].t, t1 = frames[ok[ok.length - 1]].t, third = (t1 - t0) / 3;
+      ['start', 'middle', 'end'].forEach(function (label, k) {
+        segs.push({ label: label, idx: ok.filter(function (j) { var d = frames[j].t - t0; return d >= k * third && (k === 2 ? d <= t1 - t0 : d < (k + 1) * third); }) });
+      });
+    }
+    var defs = view === 'side' ? [{ key: 'lean', label: 'Body upright (lean)', get: function (f) { return f.lean; } }] : [
+      { key: 'shoulders', label: 'Shoulders level', get: function (f) { return f.shoulderTilt; } },
+      { key: 'hips', label: 'Hips level', get: function (f) { return f.hipTilt; } },
+      { key: 'knees', label: 'Left knee over the foot', side: 'left', get: function (f) { return f.lk < P.bentKnee ? f.lKneeToe : null; } },
+      { key: 'knees', label: 'Right knee over the foot', side: 'right', get: function (f) { return f.rk < P.bentKnee ? f.rKneeToe : null; } },
+      { key: 'arms', label: 'Arms at matching heights', get: function (f) {
+        return withArms && f.lArm !== null && f.rArm !== null && f.lArm !== undefined && Math.max(f.lArm, f.rArm) > 30 ? f.lArm - f.rArm : null; } },
+      { key: 'lean', label: 'Body upright (sideways)', get: function (f) { return f.lean; } }
+    ];
+    var rows = [];
+    defs.forEach(function (d) {
+      var vals = segs.map(function (sg) {
+        var v = [];
+        sg.idx.forEach(function (j) { var x = d.get(frames[j]); if (x !== null && x !== undefined && !isNaN(x)) { v.push(x); } });
+        return v.length >= P.minFrames ? median(v) : null;
+      });
+      if (vals[0] === null) { return; }
+      var drift = -1, at = -1;
+      for (var k = 1; k < vals.length; k++) { if (vals[k] !== null && Math.abs(vals[k] - vals[0]) > drift) { drift = Math.abs(vals[k] - vals[0]); at = k; } }
+      if (at < 0) { return; }
+      rows.push({ key: d.key, label: d.label, side: d.side || null, values: vals, drift: drift, at: at });
+    });
+    return { basis: basis, segments: segs.map(function (sg) { return sg.label; }), rows: rows };
+  }
+  function placementText(row, segs) {
+    var a = row.values[0], b = row.values[row.at], when = segs[row.at], d = round(row.drift);
+    var s = 'From the ' + segs[0] + ' to the ' + when + ', ';
+    if (row.key === 'shoulders' || row.key === 'hips') {
+      var part = row.key === 'shoulders' ? 'shoulder' : 'hip';
+      return s + 'your ' + (b > a ? 'left ' + part + ' rose' : 'right ' + part + ' rose') + ' compared with the other by ' + d + '\u00b0. ' +
+        'Something to look at: keeping your ' + row.key + ' as level at the end as at the start.';
+    }
+    if (row.key === 'knees') {
+      return s + 'your ' + row.side + ' knee moved ' + d + '\u00b0 ' + (b > a ? 'further outside' : 'further inside') + ' your foot. ' +
+        'Something to look at: keeping your knees over your feet all the way through.';
+    }
+    if (row.key === 'arms') {
+      return s + 'your ' + (b > a ? 'left' : 'right') + ' arm drifted ' + d + '\u00b0 higher than the other. ' +
+        'Something to look at: arms at matching heights to the end.';
+    }
+    return s + 'your body tipped ' + d + '\u00b0 from where it was. Something to look at: staying as tall at the end as at the start.';
+  }
+
+  // How straight the knees read (for the side-on straight-knee test; not used for feedback yet).
+  function kneeStraightness(frames, clear) {
+    var out = {};
+    ['lk', 'rk'].forEach(function (k) {
+      var start = [], all = [], vis = [];
+      for (var i = 0; i < frames.length; i++) {
+        var f = frames[i];
+        if (!f.person || f[k] === null) { continue; }
+        vis.push(f.vis[k]);
+        if (!clear[i]) { continue; }
+        all.push(f[k]);
+        if (f.t - frames[0].t < 1.5) { start.push(f[k]); }
+      }
+      out[k === 'lk' ? 'left' : 'right'] = { standing: start.length ? round(median(start)) : null,
+        straightest: all.length ? round(percentile(all, 0.95)) : null, visibility: vis.length ? Math.round(median(vis) * 100) / 100 : null };
+    });
+    return out;
+  }
+
   // ---------- the report ----------
   var SUPPORTED = ['plie-count-and-tempo', 'left-right-evenness', 'near-leg-depth-consistency', 'near-leg-bend-and-stretch',
-    'torso-upright', 'landing-knee-bend', 'adagio-balance', 'finish-balance', 'arm-height-evenness'];
+    'torso-upright', 'landing-knee-bend', 'adagio-balance', 'finish-balance', 'arm-height-evenness', 'placement-hold'];
   var VIEW_OF = { 'left-right-evenness': 'front', 'near-leg-depth-consistency': 'side',
     'torso-upright': 'side', 'arm-height-evenness': 'front' };
 
@@ -308,12 +414,14 @@
     }
 
     // bends
-    var needBends = measures['plie-count-and-tempo'] || measures['left-right-evenness'] || measures['near-leg-depth-consistency'] ||
-      measures['near-leg-bend-and-stretch'] || measures['torso-upright'];
-    var bends = [];
+    var bendSkill = measures['plie-count-and-tempo'] || measures['left-right-evenness'] || measures['near-leg-depth-consistency'] ||
+      measures['near-leg-bend-and-stretch'];
+    var needBends = bendSkill || measures['torso-upright'];
+    var bends = [], sig = null;
+    rep.straight = kneeStraightness(frames, clear);
     var oneLeg = !!measures['near-leg-bend-and-stretch'] && rep.view !== 'side';
     if (needBends) {
-      var sig = [];
+      sig = [];
       for (var k = 0; k < frames.length; k++) {
         var f = frames[k];
         if (!f.person) { sig.push(null); continue; }
@@ -371,7 +479,7 @@
       rep.observations.push('Your bends went down to between ' + round(lo) + '\u00b0 and ' + round(hi) + '\u00b0 at the knee (' +
         (rep.view === 'side' || oneLeg ? whichKnee : 'both knees together') + '), a spread of ' + round(spread) + '\u00b0.');
       // From the front, one-leg bends (fondu) are compared on the knee that did the bending, and the page names it.
-      // Patrick checked clip 5 by eye (Dec 16): his right knee was shallower on bend 2, as measured (100 vs 77-89 deg).
+      // A grown-up checked clip 5 by eye (Dec 16): his right knee was shallower on bend 2, as measured (100 vs 77-89 deg).
       if (shallow.length) {
         rep.looks.push({ measure: 'depth', size: spread / L.depthSpread,
           text: 'Bend ' + shallow.join(', ') + (shallow.length === 1 ? ' was' : ' were') + ' not as deep as your deepest one' +
@@ -473,6 +581,26 @@
       }
     }
 
+    if (measures['placement-hold']) {
+      // bends are compared like with like only when the skill is a bending one (pliés, fondus)
+      var pd = placementDrift(frames, clear, rep.view, bendSkill ? bends : null, bendSkill ? sig : null, rep.metrics.standingKnee,
+        // at the barre one hand holds on, so the arms aren't compared there
+        !(skill && skill.category === 'barre')), PL = SETTINGS.placement;
+      rep.placement = pd;
+      if (!pd || !pd.rows.length) { rep.observations.push('I couldn’t see enough of this clip clearly to compare the start with the end.'); }
+      else {
+        var worstRow = null;
+        pd.rows.forEach(function (row) {
+          var mk = 'placement' + row.key.charAt(0).toUpperCase() + row.key.slice(1);
+          rep.metrics[mk] = Math.max(rep.metrics[mk] || 0, round(row.drift));
+          if (row.drift > PL[row.key] + SETTINGS.wobble && (!worstRow || row.drift / PL[row.key] > worstRow.drift / PL[worstRow.key])) { worstRow = row; }
+        });
+        rep.observations.push('I compared your ' + pd.segments.join(', ') + ' (' + (pd.basis === 'bends' ? 'the lower half of each' : 'about a third of the clip each') + '). ' +
+          (worstRow ? 'One thing changed more than the rest; it’s below.' : 'What I could measure stayed much the same from start to end.'));
+        if (worstRow) { rep.looks.push({ measure: 'placement', size: worstRow.drift / PL[worstRow.key], text: placementText(worstRow, pd.segments) }); }
+      }
+    }
+
     // one clear focus: the biggest look, relative to its threshold
     rep.looks.sort(function (p, q) { return q.size - p.size; });
     rep.focus = rep.looks.length ? rep.looks[0] : null;
@@ -480,6 +608,7 @@
   }
 
   var api = { SETTINGS: SETTINGS, SUPPORTED: SUPPORTED, frameFromLandmarks: frameFromLandmarks, clearFrames: clearFrames,
-    detectView: detectView, findBends: findBends, findJumps: findJumps, longestStill: longestStill, analyse: analyse };
+    detectView: detectView, findBends: findBends, findJumps: findJumps, longestStill: longestStill, analyse: analyse,
+    placementDrift: placementDrift, kneeStraightness: kneeStraightness };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.BalletAnalysis = api; }
 })(this);
