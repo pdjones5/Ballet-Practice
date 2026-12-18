@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.0';
+  var VERSION = '0.6.1';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -90,6 +90,9 @@
   // ================= screens and focus =================
   var screen = { name: '', back: null, key: null };
   var focused = null;
+
+  // On a touch screen (iPad, phone) long screens scroll with a finger; the TV scrolls by moving the highlight.
+  if ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) { document.documentElement.className += ' touch'; }
 
   function show(name, build, onBack, onKey) {
     stopLoop();
@@ -220,13 +223,13 @@
         if (rr.onTopOfPractice && !stretchDoneToday() && L.planRoutine(C, rr.id, opts()).available) { stretchLeft = true; }
       }
       var sub = done ? 'That’s today’s practice done. Lovely work. Rest now, and come back tomorrow if you like.'
-        : ready ? 'Ready to practise? Choose what you’d like to do.'
+        : ready ? 'Ready for some practice? Choose what you’d like to do.'
         : 'Your practice is still being prepared. A grown-up can turn on Preview in Grown-ups to try the draft version.';
       add(root, h('p', 'sub', sub));
       var focus = L.focusSkill(C, getProgress(), opts());
       if (focus) { add(root, h('p', 'focusline', 'Something to work on: ' + focus.name)); }
       var tiles = add(root, h('div', 'bigtiles'));
-      var p = btn('Practise', goRoutines, 'bigtile primary', done ? (stretchLeft ? 'Practice done for today. Strength and stretch is still there' : 'Done for today')
+      var p = btn('Practice', goRoutines, 'bigtile primary', done ? (stretchLeft ? 'Practice done for today. Strength and stretch is still there' : 'Done for today')
         : ready ? 'Barre, centre, and a little free dance' : 'Not ready yet');
       p.disabled = (done && !stretchLeft) || !ready;
       add(tiles, p,
@@ -238,7 +241,7 @@
   // ================= routines =================
   function goRoutines() {
     show('routines', function (root) {
-      add(root, h('h1', null, 'What would you like to practise?'));
+      add(root, h('h1', null, 'Choose your practice'));
       var grid = add(root, h('div', 'grid')), anyGrey = false;
       for (var i = 0; i < C.routines.length; i++) {
         (function (r) {
@@ -251,7 +254,7 @@
           } else {
             sub = plan.reason === 'locked' ? 'Needs a grown-up’s safety check first' : 'Not ready yet';
           }
-          var b = btn(r.name, function () { goBeforeStart(plan); }, 'tile wide', sub);
+          var b = btn(r.name, function () { goBeforeStart(plan); }, 'tile routine', sub);
           if (!plan.available || routineDoneToday(r)) { b.disabled = true; anyGrey = true; }
           add(grid, b);
         })(C.routines[i]);
@@ -597,10 +600,10 @@
         add(root, h('p', 'safety', 'Please tell a grown-up what hurts. Rest now; no more dancing today.'));
       } else if (result === 'stopped') {
         add(root, h('div', 'hello', 'That’s fine. We’ll stop there for today.'));
-        add(root, h('p', 'sub', 'You practised for ' + mins + ' minute' + (mins === 1 ? '' : 's') + '.'));
+        add(root, h('p', 'sub', 'That was ' + mins + ' minute' + (mins === 1 ? '' : 's') + ' of practice.'));
       } else {
         add(root, h('div', 'hello', 'Lovely work. That’s today’s practice finished.'));
-        add(root, h('p', 'sub', 'You practised for ' + mins + ' minute' + (mins === 1 ? '' : 's') + '. Have a drink of water and a rest.'));
+        add(root, h('p', 'sub', 'That was ' + mins + ' minute' + (mins === 1 ? '' : 's') + ' of practice. Have a drink of water and a rest.'));
       }
       add(root, btn('Back to the start', goHome, 'primary'));
     }, goHome);
@@ -918,7 +921,7 @@
         (function (s) {
           var r = L.skillReadiness(s, p), ps = stats.skills[s.id];
           var text = (r.secure ? 'Secure ✓' : r.ticked + ' of ' + r.total + ' ticked') + ' · ' +
-            (ps ? 'practised ' + ps.count + 'x, last ' + shortDate(ps.last) : 'not practised yet');
+            (ps ? 'in ' + ps.count + ' session' + (ps.count === 1 ? '' : 's') + ', last ' + shortDate(ps.last) : 'not in a session yet');
           var line = add(rows, h('div', 'rowline'));
           add(line, h('span', 'label', s.name), btn(text, function () { goParentSkill(s, levelId); }, 'sk-' + s.id));
           if (L.statusOf(s) !== 'live') { add(line, statusBadge(s)); }
@@ -946,8 +949,8 @@
       var head = add(root, h('div'));
       add(head, statusBadge(skill));
       add(root, h('h1', null, skill.name + (skill.slot ? '  ·  ' + skill.slot : '')));
-      add(root, h('p', 'sub', ps ? 'Practised ' + ps.count + ' time' + (ps.count === 1 ? '' : 's') + ', last on ' + shortDate(ps.last) + '.' :
-        'Not practised in a session yet.'));
+      add(root, h('p', 'sub', ps ? 'In ' + ps.count + ' practice session' + (ps.count === 1 ? '' : 's') + ', last on ' + shortDate(ps.last) + '.' :
+        'Not in a practice session yet.'));
       if (skill.safety && skill.safety.length) {
         add(root, h('h2', 'maph', 'Safety notes (shown to him before this exercise)'));
         var ulP = add(root, h('ul'));
