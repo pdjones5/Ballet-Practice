@@ -1551,6 +1551,7 @@ window.BALLET_CONTENT = {
       "name": "Strength and stretch",
       "targetMinutes": 8,
       "lockedUntilSetup": false,
+      "onTopOfPractice": true,
       "parts": [
         {
           "type": "note",

@@ -33,6 +33,10 @@
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function doneToday() { return read('lastSessionDay', '') === today() && read('extraAllowed', '') !== today(); }
+  // Daily strength and stretch is on top of practice (his teacher: short daily stretching), so it has its own
+  // once-a-day mark and doesn't use up the day's one practice session (Dec 18, a grown-up's decision).
+  function stretchDoneToday() { return read('lastStretchDay', '') === today() && read('extraAllowed', '') !== today(); }
+  function routineDoneToday(r) { return r.onTopOfPractice ? stretchDoneToday() : doneToday(); }
   function clock(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
 
   // Event log: { id, ts, type, skillId?, durationMs?, result? } and nothing personal.
@@ -210,7 +214,11 @@
     show('home', function (root) {
       var hr = new Date().getHours();
       add(root, h('div', 'hello', hr < 12 ? 'Good morning.' : hr < 18 ? 'Good afternoon.' : 'Good evening.'));
-      var ready = anyRoutineAvailable(), done = doneToday();
+      var ready = anyRoutineAvailable(), done = doneToday(), stretchLeft = false;
+      for (var ri = 0; ri < C.routines.length; ri++) {
+        var rr = C.routines[ri];
+        if (rr.onTopOfPractice && !stretchDoneToday() && L.planRoutine(C, rr.id, opts()).available) { stretchLeft = true; }
+      }
       var sub = done ? 'That’s today’s practice done. Lovely work. Rest now, and come back tomorrow if you like.'
         : ready ? 'Ready to practise? Choose what you’d like to do.'
         : 'Your practice is still being prepared. A grown-up can turn on Preview in Grown-ups to try the draft version.';
@@ -218,8 +226,9 @@
       var focus = L.focusSkill(C, getProgress(), opts());
       if (focus) { add(root, h('p', 'focusline', 'Something to work on: ' + focus.name)); }
       var tiles = add(root, h('div', 'bigtiles'));
-      var p = btn('Practise', goRoutines, 'bigtile primary', done ? 'Done for today' : ready ? 'Barre, centre, and a little free dance' : 'Not ready yet');
-      p.disabled = done || !ready;
+      var p = btn('Practise', goRoutines, 'bigtile primary', done ? (stretchLeft ? 'Practice done for today. Strength and stretch is still there' : 'Done for today')
+        : ready ? 'Barre, centre, and a little free dance' : 'Not ready yet');
+      p.disabled = (done && !stretchLeft) || !ready;
       add(tiles, p,
         btn('My skills', goSkills, 'bigtile', 'Your levels, the moves and their cues'),
         btn('Grown-ups', function () { askPin(goGrownups); }, 'bigtile minor', 'Progress, settings and safety'));
@@ -235,17 +244,19 @@
         (function (r) {
           var plan = L.planRoutine(C, r.id, opts());
           var mins = Math.round(plan.seconds / 60), sub;
-          if (plan.available) {
+          if (plan.available && routineDoneToday(r)) {
+            sub = 'Done for today';
+          } else if (plan.available) {
             sub = 'About ' + mins + ' minutes' + (mins > settings.minutes ? ' (we’ll stop at ' + settings.minutes + ')' : '');
           } else {
             sub = plan.reason === 'locked' ? 'Needs a grown-up’s safety check first' : 'Not ready yet';
           }
           var b = btn(r.name, function () { goBeforeStart(plan); }, 'tile wide', sub);
-          if (!plan.available) { b.disabled = true; anyGrey = true; }
+          if (!plan.available || routineDoneToday(r)) { b.disabled = true; anyGrey = true; }
           add(grid, b);
         })(C.routines[i]);
       }
-      if (anyGrey) { add(root, h('p', 'note', 'Grey ones aren’t available yet.')); }
+      if (anyGrey) { add(root, h('p', 'note', 'Grey ones aren’t available yet, or are done for today.')); }
     });
   }
 
@@ -286,8 +297,8 @@
   function startSession(plan) {
     S = { plan: plan, parts: plan.parts, idx: -1, startedAt: Date.now(), pausedTotal: 0, pauseStart: 0,
       capMs: settings.minutes * 60 * 1000, exercisesDone: 0, ended: false, wrapping: false };
-    write('lastSessionDay', today());
-    write('extraAllowed', '');
+    if (plan.routine.onTopOfPractice) { write('lastStretchDay', today()); }
+    else { write('lastSessionDay', today()); write('extraAllowed', ''); }
     logEvent('session_start', { result: plan.routine.id });
     A.resume();
     nextPart();
