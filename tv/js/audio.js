@@ -32,18 +32,26 @@ var BalletAudio = (function () {
   function resume() {
     // play as media, so the iPad's Silent Mode doesn't mute it (Safari 16.4+; ignored elsewhere)
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') { navigator.audioSession.type = 'playback'; } } catch (e) { /* ignore */ }
+    if (ctx && ctx.state === 'closed') { ctx = null; master = null; }
     if (!ensure()) { return; }
-    if (ctx.state === 'suspended' && ctx.resume) { ctx.resume(); }
-    if (unlocked) { return; }
-    unlocked = true;
-    // iPad: a tiny silent sound inside the tap unlocks web sound; an empty phrase unlocks speech
+    // iPad: after the app has been in the background the sound is 'interrupted', not just 'suspended',
+    // so restart it on any tap whatever state it is in, and play a tiny silent sound inside the tap
+    if (ctx.state !== 'running' && ctx.resume) { try { ctx.resume(); } catch (e) { /* ignore */ } }
     try {
       var b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
       src.buffer = b; src.connect(ctx.destination); src.start(0);
     } catch (e) { /* ignore */ }
     if (speech && voiceOn) {
-      try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speech.speak(u); } catch (e) { /* ignore */ }
+      try {
+        if (speech.paused) { speech.resume(); } // iPad speech can stick in a paused state after the background
+        if (!unlocked && !speech.speaking) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speech.speak(u); }
+      } catch (e) { /* ignore */ }
     }
+    unlocked = true;
+  }
+  // coming back to the app: the next tap must wake the voice again
+  if (document.addEventListener) {
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { unlocked = false; } });
   }
 
   // A British English voice if the device has one.
@@ -56,7 +64,8 @@ var BalletAudio = (function () {
   function say(text) {
     if (!voiceOn || !speech || !text) { return; }
     try {
-      speech.cancel(); // never let counts queue up behind each other
+      if (speech.speaking || speech.pending) { speech.cancel(); } // never let counts queue up behind each other
+      if (speech.paused) { speech.resume(); }
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-GB'; u.rate = 1.15; u.volume = 1;
       var v = pickVoice(); if (v) { u.voice = v; }
@@ -107,6 +116,13 @@ var BalletAudio = (function () {
     setMode: function (m) { mode = m; },
     setVoice: function (on) { voiceOn = !!on; if (!voiceOn && speech) { try { speech.cancel(); } catch (e) { /* ignore */ } } },
     canSpeak: function () { return !!speech; },
+    // Parents > Settings: a short chime and a spoken phrase, and what state the sound is in
+    test: function () {
+      resume();
+      var m = mode; mode = mode === 'off' ? 'music' : mode; chime(); mode = m;
+      var v = voiceOn; voiceOn = true; say('Sound check. One, two, three.'); voiceOn = v;
+      return (ctx ? ctx.state : 'none') + (speech ? ', voices ' + (speech.getVoices ? speech.getVoices().length : 0) : ', no voice');
+    },
     getMode: function () { return mode; }
   };
 })();
