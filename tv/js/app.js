@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.4';
+  var VERSION = '0.6.5';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -1082,4 +1082,25 @@
   }
   logEvent('app_open');
   goHome();
+  checkForNewerVersion();
+
+  // Browsers (iPad Safari above all) can keep showing a saved copy of the app. On the website, ask the server which
+  // version is live (version.txt, written when the site is built) and, if it's different, reload once to get it.
+  function checkForNewerVersion() {
+    if (!/^https?:$/.test(location.protocol)) { return; }
+    var tried = false;
+    try { tried = sessionStorage.getItem('bp_reloadedFor') !== null; } catch (e) { /* ignore */ }
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || x.status !== 200) { return; }
+      var live = (x.responseText || '').replace(/\s+/g, '');
+      if (!/^\d+\.\d+\.\d+$/.test(live) || live === VERSION) { return; }
+      try { if (sessionStorage.getItem('bp_reloadedFor') === live) { return; } sessionStorage.setItem('bp_reloadedFor', live); } catch (e) { if (tried) { return; } }
+      if (S && !S.ended) { return; } // never in the middle of a session
+      var q = location.search.replace(/([?&])r=\d+&?/, '$1').replace(/[?&]$/, '');
+      location.replace(location.pathname + (q ? q + '&' : '?') + 'r=' + new Date().getTime());
+    };
+    x.open('GET', 'version.txt?t=' + new Date().getTime(), true);
+    try { x.send(); } catch (e) { /* ignore */ }
+  }
 })();
