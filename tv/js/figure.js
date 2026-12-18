@@ -14,6 +14,9 @@
  *   lArm, rArm       upper arm angle in degrees from hanging straight down, + = out to the side
  *   lFore, rFore     how much the forearm curves in, degrees
  *   turn             0 to 1: one full turn (the body narrows as it rotates)
+ *   arms             a named arm position, "prep", "first", "second" or "third" (both arms). Sets lArm, rArm, lFore and
+ *                    rFore; any of those given as numbers in the same pose win. Front view only, so "first" and "prep"
+ *                    (in front of the body) are drawn as low/middle rounded shapes; there is no depth.
  *
  * The placeholder figures are generic shapes only. They are NOT a model of correct technique.
  */
@@ -22,14 +25,29 @@ var BalletFigure = (function () {
 
   var NEUTRAL = { lFootX: -0.12, rFootX: 0.12, lFootY: 0, rFootY: 0, hipDrop: 0, lift: 0, heel: 0, torso: 0, bow: 0,
     lArm: 15, rArm: 15, lFore: 20, rFore: 20, turn: 0 };
+  // Dec 18, from the content batch's figure notes: prep = low rounded in front of the thighs; first = rounded at
+  // diaphragm height; second = open to the sides, slightly below the shoulder; third = rounded above and slightly in
+  // front of the head. Numbers are a drawing approximation, not a measurement.
+  var ARMS = {
+    prep: { arm: 10, fore: 35 },
+    first: { arm: 45, fore: 135 },
+    second: { arm: 80, fore: 10 },
+    third: { arm: 155, fore: 285 }
+  };
   var KEYS = [];
   for (var k in NEUTRAL) { if (NEUTRAL.hasOwnProperty(k)) { KEYS.push(k); } }
 
   function full(p) {
-    var out = {};
+    var out = {}, named = p && typeof p.arms === 'string' ? ARMS[p.arms] : null;
     for (var i = 0; i < KEYS.length; i++) {
       var key = KEYS[i];
       out[key] = (p && p[key] !== undefined) ? p[key] : NEUTRAL[key];
+    }
+    if (named) {
+      if (p.lArm === undefined) { out.lArm = named.arm; }
+      if (p.rArm === undefined) { out.rArm = named.arm; }
+      if (p.lFore === undefined) { out.lFore = named.fore; }
+      if (p.rFore === undefined) { out.rFore = named.fore; }
     }
     return out;
   }
@@ -37,6 +55,11 @@ var BalletFigure = (function () {
   function mirror(p) {
     return { lFootX: -p.rFootX, rFootX: -p.lFootX, lFootY: p.rFootY, rFootY: p.lFootY, hipDrop: p.hipDrop, lift: p.lift,
       heel: p.heel, torso: -p.torso, bow: p.bow, lArm: p.rArm, rArm: p.lArm, lFore: p.rFore, rFore: p.lFore, turn: p.turn };
+  }
+
+  function turnBetween(a, b, t) {
+    var d = ((b - a) % 360 + 540) % 360 - 180;
+    return a + d * t;
   }
 
   function ease(t) { return t * t * (3 - 2 * t); }
@@ -53,6 +76,9 @@ var BalletFigure = (function () {
     var t = b.c === a.c ? 0 : ease((c - a.c) / (b.c - a.c));
     var p = {};
     for (var j = 0; j < KEYS.length; j++) { p[KEYS[j]] = pa[KEYS[j]] + (pb[KEYS[j]] - pa[KEYS[j]]) * t; }
+    // forearms take the short way round, so arms opening from third to second don't swing through hanging down
+    p.lFore = p.lArm - turnBetween(pa.lArm - pa.lFore, pb.lArm - pb.lFore, t);
+    p.rFore = p.rArm - turnBetween(pa.rArm - pa.rFore, pb.rArm - pb.rFore, t);
     return mirrored ? mirror(p) : p;
   }
 
@@ -121,5 +147,5 @@ var BalletFigure = (function () {
     ctx.beginPath(); ctx.arc(X(nx + Math.sin(t) * 0.1), Y(hy), HEAD * scale, 0, Math.PI * 2); ctx.stroke();
   }
 
-  return { poseAt: poseAt, draw: draw, neutral: function () { return full({}); } };
+  return { ARMS: ARMS, poseAt: poseAt, draw: draw, neutral: function () { return full({}); } };
 })();

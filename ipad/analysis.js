@@ -21,7 +21,10 @@
     jump: { lift: 0.06, hipLift: 0.04, skipEnds: 1.0, floorWindow: 1.5, minAir: 0.05, maxAir: 0.8, landingWindow: 0.5 },
     still: { band: 0.015, minSeconds: 0.5, skipEnds: 1.5 },
     // when an observation becomes "something to look at"
-    look: { evenness: 15, depthSpread: 15, leanChange: 8, landingSpread: 20, armDiff: 15 },
+    look: { evenness: 15, depthSpread: 15, leanChange: 8, landingSpread: 20, armDiff: 15,
+      // Dec 18, PROVISIONAL: shoulders tipping from how they were at the start; the standing knee bending from its
+      // start; one knee finishing straight later than the other in a one-leg bend (seconds)
+      shoulderChange: 5, supportKneeDrop: 10, finishGap: 0.4 },
     // Placement held through a clip (Dec 17, from his teacher's report): start vs middle vs end, compared with himself.
     // PROVISIONAL limits (degrees of change from the start), to tune on combination clips.
     placement: { lean: 6, shoulders: 5, hips: 5, knees: 8, arms: 15, minFrames: 5, bentKnee: 150 },
@@ -72,7 +75,7 @@
       vis: { lh: v(23), rh: v(24), lk: v(25), rk: v(26), la: v(27), ra: v(28) },
       sdx: lm[11].x - lm[12].x,
       shoulderW: dist(lm[11], lm[12], ar), torsoLen: dist(sho, hip, ar),
-      hipX: hip.x * ar, hipY: hip.y, ankleY: Math.max(lm[27].y, lm[28].y), legLen: Math.max(legL, legR),
+      hipX: hip.x * ar, hipY: hip.y, ankleY: Math.max(lm[27].y, lm[28].y), laY: lm[27].y, raY: lm[28].y, legLen: Math.max(legL, legR),
       lArm: v(13) > 0.5 && v(11) > 0.5 ? armElevation(lm[11], lm[13], ar) : null,
       rArm: v(14) > 0.5 && v(12) > 0.5 ? armElevation(lm[12], lm[14], ar) : null,
       shoulderTilt: tilt(lm[11], lm[12], ar), hipTilt: tilt(lm[23], lm[24], ar),
@@ -376,9 +379,17 @@
 
   // ---------- the report ----------
   var SUPPORTED = ['plie-count-and-tempo', 'left-right-evenness', 'near-leg-depth-consistency', 'near-leg-bend-and-stretch',
-    'torso-upright', 'landing-knee-bend', 'adagio-balance', 'finish-balance', 'arm-height-evenness', 'placement-hold'];
+    'torso-upright', 'landing-knee-bend', 'adagio-balance', 'finish-balance', 'arm-height-evenness', 'placement-hold',
+    'shoulder-level', 'supporting-knee-straight', 'knee-bend-both', 'jump-landing-knee-bend', 'finish-balance-hold'];
+  // names used in the content batches (Dec 18) for measures that already existed
+  var ALIAS = { 'jump-landing-knee-bend': 'landing-knee-bend', 'finish-balance-hold': 'finish-balance' };
   var VIEW_OF = { 'left-right-evenness': 'front', 'near-leg-depth-consistency': 'side',
-    'torso-upright': 'side', 'arm-height-evenness': 'front' };
+    'torso-upright': 'side', 'arm-height-evenness': 'front', 'shoulder-level': 'front',
+    // the far leg is unreliable from the side, so both knees are compared only from the front
+    'knee-bend-both': 'front' };
+  // Placement from start to end is checked on every barre and centre skill (his school's main point, Dec 17),
+  // even where the skill's own checks don't list it. Not on jumps or turns, where the tracker loses him.
+  var PLACEMENT_FOR = ['barre', 'centre', 'practice'];
 
   // skill: from the skill library (uses skill.checks). viewChoice: 'auto', 'side' or 'front'.
   function analyse(frames, skill, viewChoice) {
@@ -405,9 +416,12 @@
       rep.observations.push('He seems to be at an angle to the camera. The checks work best filmed square from the side or the front.');
     }
 
-    var wanted = (skill && skill.checks) || [], measures = {};
+    var wanted = ((skill && skill.checks) || []).slice(), measures = {};
+    if (skill && PLACEMENT_FOR.indexOf(skill.category) >= 0 && !wanted.some(function (c) { return c.measure === 'placement-hold'; })) {
+      wanted.push({ measure: 'placement-hold' });
+    }
     for (var w = 0; w < wanted.length; w++) {
-      var id = wanted[w].measure;
+      var id = ALIAS[wanted[w].measure] || wanted[w].measure;
       if (SUPPORTED.indexOf(id) < 0) { rep.unsupported.push(id); continue; }
       if (VIEW_OF[id] && rep.view !== VIEW_OF[id] && !(id === 'torso-upright' && rep.view === 'front')) { rep.notThisView.push(id); continue; }
       measures[id] = true;
@@ -415,11 +429,11 @@
 
     // bends
     var bendSkill = measures['plie-count-and-tempo'] || measures['left-right-evenness'] || measures['near-leg-depth-consistency'] ||
-      measures['near-leg-bend-and-stretch'];
+      measures['near-leg-bend-and-stretch'] || measures['knee-bend-both'];
     var needBends = bendSkill || measures['torso-upright'];
     var bends = [], sig = null;
     rep.straight = kneeStraightness(frames, clear);
-    var oneLeg = !!measures['near-leg-bend-and-stretch'] && rep.view !== 'side';
+    var oneLeg = !!(measures['near-leg-bend-and-stretch'] || measures['knee-bend-both']) && rep.view !== 'side';
     if (needBends) {
       sig = [];
       for (var k = 0; k < frames.length; k++) {
@@ -598,6 +612,87 @@
         rep.observations.push('I compared your ' + pd.segments.join(', ') + ' (' + (pd.basis === 'bends' ? 'the lower half of each' : 'about a third of the clip each') + '). ' +
           (worstRow ? 'One thing changed more than the rest; it’s below.' : 'What I could measure stayed much the same from start to end.'));
         if (worstRow) { rep.looks.push({ measure: 'placement', size: worstRow.drift / PL[worstRow.key], text: placementText(worstRow, pd.segments) }); }
+      }
+    }
+
+    if (measures['shoulder-level']) {
+      // shoulders level as at the start (he faces the camera): how far the line across the shoulders tipped
+      var sb0 = [], sdev = [];
+      for (var s1 = 0; s1 < frames.length; s1++) {
+        if (clear[s1] && frames[s1].person && frames[s1].shoulderTilt !== undefined && frames[s1].t - frames[0].t < 1.5) { sb0.push(frames[s1].shoulderTilt); }
+      }
+      var sBase = median(sb0);
+      if (sBase === null) { rep.observations.push('I couldn’t see your shoulders clearly at the start, so I didn’t compare them.'); }
+      else {
+        for (var s2 = 0; s2 < frames.length; s2++) {
+          var fs2 = frames[s2];
+          if (clear[s2] && fs2.person && fs2.shoulderTilt !== undefined) { sdev.push({ d: fs2.shoulderTilt - sBase, t: fs2.t }); }
+        }
+        // the 90th percentile, so a single wobbly frame doesn't count
+        var mags = sdev.map(function (x) { return Math.abs(x.d); }), typ = percentile(mags, 0.9) || 0, big = null;
+        for (var s3 = 0; s3 < sdev.length; s3++) { if (Math.abs(sdev[s3].d) >= typ && (!big || Math.abs(sdev[s3].d) < Math.abs(big.d))) { big = sdev[s3]; } }
+        rep.metrics.shoulderChange = round(typ);
+        rep.observations.push('Your shoulders stayed within about ' + round(typ) + '° of how level they were at the start.');
+        if (typ > L.shoulderChange + SETTINGS.wobble && big) {
+          rep.looks.push({ measure: 'shoulders', size: typ / L.shoulderChange,
+            text: 'Around ' + secs(big.t - frames[0].t) + ' s your ' + (big.d > 0 ? 'left' : 'right') + ' shoulder was ' + round(Math.abs(big.d)) +
+              '° higher, compared with the other, than at the start. Something to look at: shoulders staying level.' });
+        }
+      }
+    }
+
+    if (measures['supporting-knee-straight']) {
+      // the standing leg is the one whose ankle is lower (on the floor); from the side only the nearer leg is trusted
+      var sk = [], skStart = [], nearOnly = rep.view === 'side', nearIsLeft = rep.near === 'left', skipped = 0;
+      for (var k1 = 0; k1 < frames.length; k1++) {
+        var fk = frames[k1];
+        if (!clear[k1] || !fk.person || fk.laY === undefined) { continue; }
+        var leftStands = fk.laY >= fk.raY;
+        if (nearOnly && leftStands !== nearIsLeft) { skipped++; continue; }
+        var kv = leftStands ? fk.lk : fk.rk;
+        sk.push({ v: kv, t: fk.t, left: leftStands });
+        if (fk.t - frames[0].t < 1.5) { skStart.push(kv); }
+      }
+      if (sk.length < 15 || !skStart.length) {
+        rep.observations.push(nearOnly && skipped > sk.length ? 'Your standing leg was the one further from the camera, so I couldn’t judge it. Film with your standing leg nearer the camera.' :
+          'I couldn’t see your standing knee clearly enough to compare it with the start.');
+      } else {
+        var stand0 = median(skStart), lowV = percentile(sk.map(function (x) { return x.v; }), 0.1), drop = stand0 - lowV, at2 = null;
+        for (var k2 = 0; k2 < sk.length; k2++) { if (sk[k2].v <= lowV) { at2 = sk[k2]; break; } }
+        rep.metrics.supportKneeDrop = round(Math.max(0, drop));
+        rep.observations.push('Your standing knee read ' + round(stand0) + '° at the start and ' + round(lowV) + '° at its least straight' +
+          (at2 ? ' (around ' + secs(at2.t - frames[0].t) + ' s)' : '') + '.');
+        if (drop > L.supportKneeDrop + SETTINGS.wobble && at2) {
+          rep.looks.push({ measure: 'supporting knee', size: drop / L.supportKneeDrop,
+            text: 'Around ' + secs(at2.t - frames[0].t) + ' s your standing ' + (at2.left ? 'left' : 'right') + ' knee bent ' + round(drop) +
+              '° more than at the start. Something to look at: keeping your standing leg straight.' });
+        }
+      }
+    }
+
+    if (measures['knee-bend-both'] && rep.view !== 'side' && clearBends.length) {
+      // one-leg bends (fondu) from the front: do both knees finish straight at the same time?
+      var baseL = [], baseR = [];
+      for (var b1 = 0; b1 < frames.length; b1++) { if (clear[b1] && frames[b1].person) { baseL.push(frames[b1].lk); baseR.push(frames[b1].rk); } }
+      var stL = percentile(baseL, 0.9), stR = percentile(baseR, 0.9), worstGap = 0, worstBend = 0, lateLeft = false;
+      function straightAgain(bend, key, st) {
+        var deepest = bend.from, j2;
+        for (j2 = bend.from; j2 <= bend.to; j2++) { if (frames[j2].person && frames[j2][key] < frames[deepest][key]) { deepest = j2; } }
+        for (j2 = deepest; j2 < frames.length; j2++) { if (frames[j2].person && frames[j2][key] >= st - SETTINGS.bend.edge) { return frames[j2].t; } }
+        return null;
+      }
+      for (var b2 = 0; b2 < bends.length; b2++) {
+        if (!bends[b2].clear) { continue; }
+        var tl = straightAgain(bends[b2], 'lk', stL), tr = straightAgain(bends[b2], 'rk', stR);
+        if (tl === null || tr === null) { continue; }
+        if (Math.abs(tl - tr) > worstGap) { worstGap = Math.abs(tl - tr); worstBend = b2 + 1; lateLeft = tl > tr; }
+      }
+      rep.metrics.finishGap = Math.round(worstGap * 10) / 10;
+      rep.observations.push('Your two knees finished straight within ' + secs(worstGap) + ' s of each other' + (worstBend ? ' (the most on bend ' + worstBend + ')' : '') + '.');
+      if (worstGap > L.finishGap) {
+        rep.looks.push({ measure: 'together', size: worstGap / L.finishGap,
+          text: 'On bend ' + worstBend + ' your ' + (lateLeft ? 'left' : 'right') + ' knee finished straight about ' + secs(worstGap) +
+            ' s after the other. Something to look at: both legs finishing straight together.' });
       }
     }
 

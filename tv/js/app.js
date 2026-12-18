@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.5.0';
+  var VERSION = '0.6.0';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -323,6 +323,9 @@
     }
     if (part.type === 'note') { runNote(part); }
     else if (part.type === 'freeDance') { runFreeDance(part); }
+    else if (part.type === 'exercise' && (L.byId(C.skills, part.skill).safety || []).length) {
+      runSafety(part, function () { runMovement(part); });
+    }
     else { runMovement(part); }
   }
 
@@ -347,12 +350,40 @@
     }, function () { closeOverlay(); resume(); });
   }
 
+  // --- the guide figure; some sourced steps have none yet (figure null), so say so instead ---
+  function figPose(fig, c, mirrored) { return fig ? F.poseAt(fig, c, mirrored) : null; }
+  function drawFigure(canvas, size, pose) {
+    if (pose) { F.draw(canvas.getContext('2d'), size, size, pose); return; }
+    if (canvas.getAttribute('data-nofig')) { return; }
+    canvas.setAttribute('data-nofig', '1');
+    var ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#a59fb3'; ctx.textAlign = 'center';
+    ctx.font = Math.round(size / 18) + 'px sans-serif';
+    ctx.fillText('No guide figure for', canvas.width / 2, canvas.height / 2 - size / 30);
+    ctx.fillText('this step yet', canvas.width / 2, canvas.height / 2 + size / 30);
+  }
+
+  // --- safety lines from the skill, before the exercise (Dec 18) ---
+  function runSafety(part, then) {
+    var skill = L.byId(C.skills, part.skill);
+    show('safetynote', function (root) {
+      add(root, h('h1', null, 'Before ' + skill.name));
+      var ul = add(root, h('ul', 'checklist'));
+      ul.style.columns = '1';
+      for (var i = 0; i < skill.safety.length; i++) { add(ul, h('li', 'safety', skill.safety[i])); }
+      add(root, h('p', 'sub', 'A grown-up can read this with you. If anything hurts, stop.'));
+      add(root, btn('Carry on', then, 'primary'));
+    }, function () { pauseMenu(then); });
+    sessionBar('Before this exercise');
+  }
+
   // --- an exercise, greeting or reverence ---
   function runMovement(part) {
     var skill = L.byId(C.skills, part.skill);
     var fig = C.figures[skill.figure];
     var tempo = skill.tempo || {};
-    var bpm = part.bpm || tempo.bpm || 72, counts = tempo.counts || fig.counts, reps = part.reps || 1;
+    var bpm = part.bpm || tempo.bpm || 72, counts = tempo.counts || (fig ? fig.counts : 8), reps = part.reps || 1;
     var phases = [{ kind: 'lead', beats: L.LEAD_IN, side: part.side === 'right-left' ? 'right' : null }];
     if (part.sections && part.sections.length) {
       // learning a combination in sections: mark each, dance it, join it to the ones before (Dec 17)
@@ -398,6 +429,7 @@
       ui.phase = add(info, h('div', 'phase', ''));
       ui.check = add(info, h('div', 'checkpoint', ''));
       for (var c = 0; c < skill.cues.length && c < 2; c++) { add(info, h('div', 'cue', '• ' + skill.cues[c])); }
+      if (skill.teacherNote) { add(info, h('div', 'note', skill.teacherNote)); }
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
       add(foot, h('span', null, 'OK: pause  ·  Back: menu'));
@@ -463,26 +495,26 @@
         ui.count.innerHTML = '';
         ui.count.appendChild(document.createTextNode(String(5 + beat)));
         ui.phase.textContent = ph.section ? 'Get ready for section ' + ph.section + '…' : 'Get ready…';
-        pose = F.poseAt(fig, 0, ph.side === 'left');
+        pose = figPose(fig, 0, ph.side === 'left');
       } else if (ph.kind === 'turn') {
         ui.count.textContent = '';
         ui.phase.textContent = 'Turn round for the other side';
-        pose = F.poseAt(fig, 0, true);
+        pose = figPose(fig, 0, true);
       } else if (ph.section) {
         ui.count.innerHTML = '';
         ui.count.appendChild(document.createTextNode(String(beat + 1)));
         add(ui.count, h('small', null, ' of ' + ph.beats));
         ui.phase.textContent = words[ph.step] || '';
-        pose = F.poseAt(fig, beatF % fig.counts, false);
+        pose = fig && figPose(fig, beatF % fig.counts, false);
       } else {
         var inPhrase = beat % counts, set = Math.floor(beat / counts) + 1;
         ui.count.innerHTML = '';
         ui.count.appendChild(document.createTextNode(String(inPhrase + 1)));
         add(ui.count, h('small', null, ' of ' + counts));
         ui.phase.textContent = reps > 1 ? 'Time ' + set + ' of ' + reps : '';
-        pose = F.poseAt(fig, beatF % fig.counts, ph.side === 'left');
+        pose = fig && figPose(fig, beatF % fig.counts, ph.side === 'left');
       }
-      F.draw(ui.canvas.getContext('2d'), 860, 860, pose);
+      drawFigure(ui.canvas, 860, pose);
       sessionBar(part.type === 'exercise' ? 'Exercise ' + exNumber + ' of ' + exTotal : title);
     }
     rafId = requestAnimationFrame(frame);
@@ -494,7 +526,7 @@
       add(root, h('h1', null, 'Ask yourself'));
       var ul = add(root, h('ul', 'checklist'));
       ul.style.columns = '1';
-      for (var i = 0; i < skill.selfChecks.length && i < 3; i++) { add(ul, h('li', 'safety', skill.selfChecks[i])); }
+      for (var i = 0; i < skill.selfChecks.length && i < 4; i++) { add(ul, h('li', 'safety', skill.selfChecks[i])); }
       add(root, h('p', 'sub', 'No need to answer out loud. Have a little think, then carry on when you’re ready.'));
       add(root, btn('Carry on', nextPart, 'primary'));
     }, function () { pauseMenu(nextPart); });
@@ -667,7 +699,14 @@
       ui.canvas = add(c1, h('canvas'));
       ui.canvas.width = 540; ui.canvas.height = 540;
       ui.canvas.style.width = '540px'; ui.canvas.style.height = '540px';
-      add(c1, h('p', 'note', skill.demoRef ? 'Demo clip available' : 'No demo clip yet. The figure is a moving guide only.'));
+      add(c1, h('p', 'note', skill.demoRef ? 'Demo clip available' : C.figures[skill.figure] ? 'No demo clip yet. The figure is a moving guide only.' :
+        'No demo clip or guide figure yet. Follow the cues.'));
+      if (skill.teacherNote) { add(c1, h('p', 'note', skill.teacherNote)); }
+      if (skill.safety && skill.safety.length) {
+        add(c1, h('h2', null, 'Take care'));
+        var ulS = add(c1, h('ul'));
+        for (var sf = 0; sf < skill.safety.length; sf++) { add(ulS, h('li', null, skill.safety[sf])); }
+      }
       var c2 = add(cols, h('div'));
       add(c2, h('h2', null, 'Cues'));
       var ul = add(c2, h('ul'));
@@ -698,7 +737,7 @@
     function frame() {
       rafId = requestAnimationFrame(frame);
       var beatF = (Date.now() - t0) / (60000 / bpm);
-      F.draw(ui.canvas.getContext('2d'), 540, 540, F.poseAt(fig, beatF % fig.counts, false));
+      drawFigure(ui.canvas, 540, fig && F.poseAt(fig, beatF % fig.counts, false));
     }
     rafId = requestAnimationFrame(frame);
   }
@@ -909,6 +948,12 @@
       add(root, h('h1', null, skill.name + (skill.slot ? '  ·  ' + skill.slot : '')));
       add(root, h('p', 'sub', ps ? 'Practised ' + ps.count + ' time' + (ps.count === 1 ? '' : 's') + ', last on ' + shortDate(ps.last) + '.' :
         'Not practised in a session yet.'));
+      if (skill.safety && skill.safety.length) {
+        add(root, h('h2', 'maph', 'Safety notes (shown to him before this exercise)'));
+        var ulP = add(root, h('ul'));
+        for (var sn = 0; sn < skill.safety.length; sn++) { add(ulP, h('li', null, skill.safety[sn])); }
+      }
+      if (skill.teacherNote) { add(root, h('p', 'note', skill.teacherNote)); }
       add(root, h('h2', 'maph', 'Readiness criteria (tick what you have seen him do)'));
       var stack = add(root, h('div', 'stack narrow'));
       var ticks = (p.skills[skill.id] && p.skills[skill.id].ticks) || {};

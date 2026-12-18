@@ -167,12 +167,14 @@ const LABELS = {
   maxLeftRightGap: ["Biggest left/right knee gap", "°"], maxLeanChange: ["Most the body tipped", "°"],
   jumps: ["Jumps found", ""], landingSpread: ["Spread of landing knee bends", "°"], longestStill: ["Longest still moment", " s"],
   armDiff: ["Arm height difference", "°"],
+  shoulderChange: ["Most the shoulders tipped from the start", "°"], supportKneeDrop: ["Most the standing knee bent from the start", "°"],
+  finishGap: ["Biggest gap between knees finishing straight", " s"],
   placementLean: ["Placement: most the lean changed", "°"], placementShoulders: ["Placement: most the shoulders changed", "°"],
   placementHips: ["Placement: most the hips changed", "°"], placementKnees: ["Placement: most a knee moved over the foot", "°"],
   placementArms: ["Placement: most the arms changed", "°"]
 };
 const TEST_KEY = "bp_ipad_tests", TEST_CSV = "bp_ipad_test_csv_";
-const CUE_ONLY = { "tendu-checks": "not measured yet", "start-position": "not measured yet", "cues-only": "the app can't judge this from video" };
+const CUE_ONLY = { "tendu-checks": "not measured yet", "start-position": "not measured yet", "cues-only": "the app can't judge this from video", "pirouette-start-position": "not measured: the tracker loses him in turns" };
 const VIEW_WORD = { side: "the side", front: "the front" };
 
 let landmarker = null, delegateUsed = "", running = false, lastVideoTime = -1, lastTs = 0;
@@ -350,6 +352,10 @@ function renderReport(last) {
     }
   } else if (!r.tooUnclear) {
     html += '<div class="focus">Nothing stood out in what I could measure. Thank you for filming it.</div>';
+  }
+  if (s.teacherNote) { html += '<p class="checkpoint">' + esc(s.teacherNote) + "</p>"; }
+  if (s.safety && s.safety.length) {
+    html += '<p class="note">Take care:</p><ul>' + s.safety.map(c => "<li>" + esc(c) + "</li>").join("") + "</ul>";
   }
   if (r.observations.length) { html += "<ul>" + r.observations.map(o => "<li>" + esc(o) + "</li>").join("") + "</ul>"; }
   if (r.placement && r.placement.rows.length) {
@@ -620,7 +626,7 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-11";
+const APP_VERSION = "ipad-12";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 fillSkills();
 renderTests();
