@@ -11,7 +11,7 @@
 var BalletAudio = (function () {
   'use strict';
 
-  var ctx = null, master = null, mode = 'music', voiceOn = true, unlocked = false, voice = null;
+  var ctx = null, master = null, mode = 'music', voiceOn = true, unlocked = false;
   var speech = window.speechSynthesis || null;
   // A calm four-chord pattern (C, A minor, F, G), one chord every four counts.
   var CHORDS = [[130.81, 261.63, 329.63, 392.0], [110.0, 220.0, 261.63, 329.63],
@@ -54,23 +54,24 @@ var BalletAudio = (function () {
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { unlocked = false; } });
   }
 
-  // A British English voice if the device has one.
-  function pickVoice() {
-    if (!speech || voice) { return voice; }
-    var list = speech.getVoices ? speech.getVoices() : [];
-    for (var i = 0; i < list.length; i++) { if (/^en[-_]GB/i.test(list[i].lang)) { voice = list[i]; break; } }
-    return voice;
-  }
+  // Spoken counts. Dec 18 (iPad: beat heard, counts not): the iPad picks its own British voice from the language (a voice
+  // chosen from the list can be one that isn't downloaded, which is silent), and a count is only cancelled when another is
+  // still waiting (cancelling right before speaking can swallow the new phrase on the iPad).
+  // speechState records what the last phrase did, for Parents > Test sound.
+  var speechState = 'not tried yet';
   function say(text) {
     if (!voiceOn || !speech || !text) { return; }
     try {
-      if (speech.speaking || speech.pending) { speech.cancel(); } // never let counts queue up behind each other
+      if (speech.pending) { speech.cancel(); }
       if (speech.paused) { speech.resume(); }
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-GB'; u.rate = 1.15; u.volume = 1;
-      var v = pickVoice(); if (v) { u.voice = v; }
+      speechState = 'asked, no reply';
+      u.onstart = function () { speechState = 'started'; };
+      u.onend = function () { speechState = 'finished'; };
+      u.onerror = function (e) { speechState = 'error: ' + ((e && e.error) || 'unknown'); };
       speech.speak(u);
-    } catch (e) { /* ignore */ }
+    } catch (e) { speechState = 'error: ' + e.message; }
   }
 
   function note(freq, start, length, peak, type) {
@@ -123,6 +124,7 @@ var BalletAudio = (function () {
       var v = voiceOn; voiceOn = true; say('Sound check. One, two, three.'); voiceOn = v;
       return (ctx ? ctx.state : 'none') + (speech ? ', voices ' + (speech.getVoices ? speech.getVoices().length : 0) : ', no voice');
     },
+    speechStatus: function () { return speechState; },
     getMode: function () { return mode; }
   };
 })();

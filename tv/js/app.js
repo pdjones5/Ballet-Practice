@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.9';
+  var VERSION = '0.6.10';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -877,7 +877,11 @@
       }, 'voice'));
       row('Test sound', btn('Play a chime and say “one, two, three”', function (ev) {
         var st = A.test(); var el = $('main').querySelector('.sndtest');
-        if (el) { el.textContent = 'Played (sound ' + st + '). Nothing? Check the volume and Silent Mode, then tap again.'; }
+        if (el) { el.textContent = 'Playing… (sound ' + st + ')'; }
+        setTimeout(function () {
+          var e2 = $('main').querySelector('.sndtest');
+          if (e2) { e2.textContent = 'Sound ' + st + '; voice ' + A.speechStatus() + '. Nothing? Check the volume and Silent Mode, then tap again.'; }
+        }, 3500);
       }, 'sndtest'));
       row('Safety setup check', btn(setupDone() ? 'Done ✓ (OK to redo)' : 'Not done yet: start it', goSetupCheck, 'chk'));
       row('Preview draft content', btn(settings.preview ? 'On: drafts showing (OK to turn off)' : 'Off (OK to turn on)', function () {
