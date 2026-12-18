@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.3';
+  var VERSION = '0.6.4';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -92,7 +92,28 @@
   var focused = null;
 
   // On a touch screen (iPad, phone) long screens scroll with a finger; the TV scrolls by moving the highlight.
-  if ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) { document.documentElement.className += ' touch'; }
+  var TOUCH = 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
+  if (TOUCH) { document.documentElement.className += ' touch'; }
+
+  // The screens are laid out for a 1920 x 1080 TV. On any other screen (iPad, phone, a laptop window) shrink the whole
+  // app to fit, whatever the browser does with the viewport setting (iPad Safari doesn't always follow it).
+  if (TOUCH) {
+    var vp = document.querySelector('meta[name=viewport]');
+    if (vp) { vp.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'); }
+  }
+  function fitToScreen() {
+    var w = window.innerWidth, ht = window.innerHeight, st = document.body.style, rs = document.documentElement.style;
+    var s = Math.min(w / 1920, ht / 1080);
+    if (s > 0.99 && s < 1.01) { st.transform = ''; rs.width = ''; rs.height = ''; return; }
+    st.transformOrigin = '0 0';
+    st.transform = 'scale(' + s + ')';
+    // centre it sideways; keep it at the top
+    st.marginLeft = Math.max(0, Math.round((w - 1920 * s) / 2)) + 'px';
+    rs.width = w + 'px'; rs.height = ht + 'px'; rs.overflow = 'hidden';
+  }
+  window.addEventListener('resize', fitToScreen);
+  window.addEventListener('orientationchange', function () { setTimeout(fitToScreen, 300); });
+  fitToScreen();
 
   function show(name, build, onBack, onKey) {
     stopLoop();
@@ -103,6 +124,8 @@
     var root = h('div', 'screen active');
     main.appendChild(root);
     screen = { name: name, back: onBack || goHome, key: onKey || null };
+    // the on-screen Back button (touch screens only) does what the remote's Back does; not on the home screen
+    $('backbtn').style.visibility = name === 'home' ? 'hidden' : 'visible';
     build(root);
     focusFirst();
   }
@@ -190,6 +213,7 @@
     });
   }
   document.addEventListener('keydown', onKey);
+  $('backbtn').addEventListener('click', function () { onKey({ keyCode: 10009, preventDefault: function () {} }); });
   function onKey(e) {
     A.resume();
     var k = KEY[e.keyCode];

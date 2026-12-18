@@ -113,3 +113,7 @@ button[disabled] { opacity: 0.45; }
 .homefoot { position: absolute; left: 70px; bottom: 36px; display: flex; align-items: center; }
 .homefoot .linkbtn { font-size: 28px; padding: 12px 26px; margin-right: 30px; background: transparent; color: #b9b3c6; }
 .homefoot .version { font-size: 24px; color: #8d869b; }
+
+/* on-screen Back for touch screens (the TV remote has its own Back button) */
+#backbtn { display: none; font-size: 30px; padding: 8px 26px; margin-right: 30px; vertical-align: middle; }
+html.touch #backbtn { display: inline-block; }
