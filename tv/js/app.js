@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.6';
+  var VERSION = '0.6.7';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -25,6 +25,8 @@
   if (settings.preview === undefined) { settings.preview = false; }
   if (settings.pin === undefined) { settings.pin = ''; }
   if (settings.voice === undefined) { settings.voice = true; }
+  // Dec 18 (a grown-up's request, for testing before he uses the app): the one-a-day limit can be switched off
+  if (settings.oneADay === undefined) { settings.oneADay = true; }
   function saveSettings() { write('settings', settings); A.setMode(settings.sound); A.setVoice(settings.voice); }
   A.setMode(settings.sound); A.setVoice(settings.voice);
   // Sound can only start after a tap, click or key press (iPad above all), so wake it on each one.
@@ -36,10 +38,10 @@
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-  function doneToday() { return read('lastSessionDay', '') === today() && read('extraAllowed', '') !== today(); }
+  function doneToday() { return settings.oneADay !== false && read('lastSessionDay', '') === today() && read('extraAllowed', '') !== today(); }
   // Daily strength and stretch is on top of practice (his teacher: short daily stretching), so it has its own
   // once-a-day mark and doesn't use up the day's one practice session (Dec 18, a grown-up's decision).
-  function stretchDoneToday() { return read('lastStretchDay', '') === today() && read('extraAllowed', '') !== today(); }
+  function stretchDoneToday() { return settings.oneADay !== false && read('lastStretchDay', '') === today() && read('extraAllowed', '') !== today(); }
   function routineDoneToday(r) { return r.onTopOfPractice ? stretchDoneToday() : doneToday(); }
   function clock(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
 
@@ -880,6 +882,9 @@
       }, 'again');
       another.disabled = !doneToday();
       row('Today', another);
+      row('One session a day', btn(settings.oneADay !== false ? 'On (OK to turn off for testing)' : 'Off: for testing only (OK to turn on)', function () {
+        settings.oneADay = settings.oneADay === false; saveSettings(); refocus(goSettings, 'oneday');
+      }, 'oneday'));
       row('Parents’ code', btn('Change the code', function () { settings.pin = ''; saveSettings(); askPin(goSettings); }, 'pinb'));
       add(root, btn('Back', goGrownups));
     }, goGrownups);
