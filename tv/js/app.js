@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.5';
+  var VERSION = '0.6.6';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -24,8 +24,12 @@
   if (!settings.sound) { settings.sound = 'music'; }
   if (settings.preview === undefined) { settings.preview = false; }
   if (settings.pin === undefined) { settings.pin = ''; }
-  function saveSettings() { write('settings', settings); A.setMode(settings.sound); }
-  A.setMode(settings.sound);
+  if (settings.voice === undefined) { settings.voice = true; }
+  function saveSettings() { write('settings', settings); A.setMode(settings.sound); A.setVoice(settings.voice); }
+  A.setMode(settings.sound); A.setVoice(settings.voice);
+  // Sound can only start after a tap, click or key press (iPad above all), so wake it on each one.
+  document.addEventListener('touchend', function () { A.resume(); }, true);
+  document.addEventListener('click', function () { A.resume(); }, true);
 
   function setupDone() { var s = read('setup', null); return !!(s && s.done); }
   function opts() { return { preview: !!settings.preview, setupDone: setupDone() }; }
@@ -522,7 +526,13 @@
         beatF = (activeMs() - phaseStartActive) / beatMs;
       }
       var beat = Math.floor(beatF);
-      if (beat !== lastBeat) { lastBeat = beat; A.count(beatTotal++, bpm); }
+      if (beat !== lastBeat) {
+        lastBeat = beat;
+        // spoken count: 5 6 7 8 in the lead-in, then counts in eights; nothing while turning round
+        var spoken = ph.kind === 'lead' ? String(5 + beat) : ph.kind === 'turn' ? '' :
+          String(((ph.section ? beat : beat % counts) % 8) + 1);
+        A.count(beatTotal++, bpm, spoken);
+      }
 
       var sideText = ph.side === 'right' ? 'Right side' : ph.side === 'left' ? 'Left side' : '';
       if (ph.section) { sideText = ph.step === 'join' ? 'Sections 1 to ' + ph.section : 'Section ' + ph.section; }
@@ -857,6 +867,9 @@
       row('Sound', btn(sounds[settings.sound], function () {
         settings.sound = order[(order.indexOf(settings.sound) + 1) % order.length]; saveSettings(); refocus(goSettings, 'snd');
       }, 'snd'));
+      row('Spoken counts', btn(!A.canSpeak() ? 'Not available on this screen' : settings.voice ? 'On (OK to turn off)' : 'Off (OK to turn on)', function () {
+        settings.voice = !settings.voice; saveSettings(); refocus(goSettings, 'voice');
+      }, 'voice'));
       row('Safety setup check', btn(setupDone() ? 'Done ✓ (OK to redo)' : 'Not done yet: start it', goSetupCheck, 'chk'));
       row('Preview draft content', btn(settings.preview ? 'On: drafts showing (OK to turn off)' : 'Off (OK to turn on)', function () {
         settings.preview = !settings.preview; saveSettings(); refocus(goSettings, 'prev');
