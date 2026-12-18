@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.2';
+  var VERSION = '0.6.3';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -180,7 +180,17 @@
     var extra = ['MediaPlayPause', 'MediaPlay', 'MediaPause', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
     for (var ki = 0; ki < extra.length; ki++) { try { tizen.tvinputdevice.registerKey(extra[ki]); } catch (e) { /* not on this remote */ } }
   }
-  document.addEventListener('keydown', function (e) {
+  // Inside the installed TV app the live app runs in the launcher's frame (tv/launch.html): the launcher passes on
+  // keys that land on it, and closes the app when asked.
+  var IN_LAUNCHER = window.parent !== window && /[?&]in=tv-app/.test(location.search);
+  if (IN_LAUNCHER) {
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || !e.data || e.data.bp !== 'key') { return; }
+      onKey({ keyCode: e.data.keyCode, preventDefault: function () {} });
+    });
+  }
+  document.addEventListener('keydown', onKey);
+  function onKey(e) {
     A.resume();
     var k = KEY[e.keyCode];
     if (!k && e.keyCode >= 48 && e.keyCode <= 57) { k = 'digit'; }
@@ -192,11 +202,12 @@
     if (k === 'back') {
       if (overlayBack) { overlayBack(); } else if (screen.back) { screen.back(); }
     }
-  });
+  }
 
   // ================= home =================
   var exitArmed = false;
   function exitApp() {
+    if (IN_LAUNCHER) { window.parent.postMessage({ bp: 'exit' }, '*'); return; }
     if (window.tizen) { try { tizen.application.getCurrentApplication().exit(); return; } catch (e) { /* ignore */ } }
     toast('On the TV this closes Ballet Practice.');
   }
