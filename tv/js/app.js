@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.8';
+  var VERSION = '0.6.9';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -26,7 +26,10 @@
   if (settings.pin === undefined) { settings.pin = ''; }
   if (settings.voice === undefined) { settings.voice = true; }
   // Dec 18 (a grown-up's request, for testing before he uses the app): the one-a-day limit can be switched off
-  if (settings.oneADay === undefined) { settings.oneADay = true; }
+  // Dec 18 (a grown-up's request): practice is unlimited until the app is handed over. The limit stays off unless a grown-up
+  // turns it on in Parents (oneADayChosen). BEFORE HANDING THE APP OVER: set ONE_A_DAY_DEFAULT back to true.
+  var ONE_A_DAY_DEFAULT = false;
+  if (!settings.oneADayChosen) { settings.oneADay = ONE_A_DAY_DEFAULT; }
   function saveSettings() { write('settings', settings); A.setMode(settings.sound); A.setVoice(settings.voice); }
   A.setMode(settings.sound); A.setVoice(settings.voice);
   // Sound can only start after a tap, click or key press (iPad above all), so wake it on each one.
@@ -886,8 +889,8 @@
       }, 'again');
       another.disabled = !doneToday();
       row('Today', another);
-      row('One session a day', btn(settings.oneADay !== false ? 'On (OK to turn off for testing)' : 'Off: for testing only (OK to turn on)', function () {
-        settings.oneADay = settings.oneADay === false; saveSettings(); refocus(goSettings, 'oneday');
+      row('One session a day', btn(settings.oneADay !== false ? 'On (OK to turn off for testing)' : 'Off: unlimited for now (OK to turn on)', function () {
+        settings.oneADay = settings.oneADay === false; settings.oneADayChosen = true; saveSettings(); refocus(goSettings, 'oneday');
       }, 'oneday'));
       row('Parents’ code', btn('Change the code', function () { settings.pin = ''; saveSettings(); askPin(goSettings); }, 'pinb'));
       add(root, btn('Back', goGrownups));
