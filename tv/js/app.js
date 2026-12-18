@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.1';
+  var VERSION = '0.6.2';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -224,7 +224,7 @@
       }
       var sub = done ? 'That’s today’s practice done. Lovely work. Rest now, and come back tomorrow if you like.'
         : ready ? 'Ready for some practice? Choose what you’d like to do.'
-        : 'Your practice is still being prepared. A grown-up can turn on Preview in Grown-ups to try the draft version.';
+        : 'Your practice is still being prepared. A grown-up can turn on Preview in Parents to try the draft version.';
       add(root, h('p', 'sub', sub));
       var focus = L.focusSkill(C, getProgress(), opts());
       if (focus) { add(root, h('p', 'focusline', 'Something to work on: ' + focus.name)); }
@@ -233,8 +233,10 @@
         : ready ? 'Barre, centre, and a little free dance' : 'Not ready yet');
       p.disabled = (done && !stretchLeft) || !ready;
       add(tiles, p,
-        btn('My skills', goSkills, 'bigtile', 'Your levels, the moves and their cues'),
-        btn('Grown-ups', function () { askPin(goGrownups); }, 'bigtile minor', 'Progress, settings and safety'));
+        btn('My skills', goSkills, 'bigtile', 'Your levels, the moves and their cues'));
+      // Dec 18 (a grown-up's request): the parents' area is a small link at the bottom, beside the version
+      var foot = add(root, h('div', 'homefoot'));
+      add(foot, btn('Parents', function () { askPin(goGrownups); }, 'linkbtn'), h('span', 'version', 'Version ' + VERSION));
     }, homeBack);
   }
 
@@ -769,8 +771,8 @@
       }, 200);
     }
     show('pin', function (root) {
-      add(root, h('h1', null, 'Grown-ups'));
-      ui.msg = add(root, h('p', 'sub', creating ? 'Choose a 4-number code for the grown-ups’ area.' : 'Type the grown-ups’ code.'));
+      add(root, h('h1', null, 'Parents'));
+      ui.msg = add(root, h('p', 'sub', creating ? 'Choose a 4-number code for the parents’ area.' : 'Type the parents’ code.'));
       ui.dots = add(root, h('div', 'dots', ''));
       var pad = add(root, h('div', 'pad'));
       var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Cancel'];
@@ -791,9 +793,9 @@
   }
 
   function goGrownups() {
-    setStatus('Grown-ups');
+    setStatus('Parents');
     show('grownups', function (root) {
-      add(root, h('h1', null, 'Grown-ups'));
+      add(root, h('h1', null, 'Parents'));
       add(root, h('p', 'sub', 'Only you see this part. Everything here is kept on this TV.'));
       var grid = add(root, h('div', 'grid'));
       add(grid,
@@ -806,7 +808,7 @@
   }
 
   function goSettings() {
-    setStatus('Grown-ups · Settings and safety');
+    setStatus('Parents · Settings and safety');
     show('settings', function (root) {
       add(root, h('h1', null, 'Settings and safety'));
       var rows = add(root, h('div', 'rows'));
@@ -830,7 +832,7 @@
       }, 'again');
       another.disabled = !doneToday();
       row('Today', another);
-      row('Grown-ups’ code', btn('Change the code', function () { settings.pin = ''; saveSettings(); askPin(goSettings); }, 'pinb'));
+      row('Parents’ code', btn('Change the code', function () { settings.pin = ''; saveSettings(); askPin(goSettings); }, 'pinb'));
       add(root, btn('Back', goGrownups));
     }, goGrownups);
   }
@@ -843,7 +845,7 @@
   // ----- parent view: progress and levels -----
   function goParentProgress() {
     var p = getProgress(), focus = L.focusSkill(C, p, opts());
-    setStatus('Grown-ups · Progress and levels');
+    setStatus('Parents · Progress and levels');
     show('pprogress', function (root) {
       add(root, h('h1', null, 'Progress and levels'));
       var rows = add(root, h('div', 'rows'));
