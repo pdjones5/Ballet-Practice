@@ -116,4 +116,5 @@ button[disabled] { opacity: 0.45; }
 
 /* on-screen Back for touch screens (the TV remote has its own Back button) */
 #backbtn { display: none; font-size: 30px; padding: 8px 26px; margin-right: 30px; vertical-align: middle; }
-html.touch #backbtn { display: inline-block; }
+#homebtn { display: none; font-size: 30px; padding: 8px 26px; margin-right: 30px; vertical-align: middle; }
+html.touch #backbtn, html.touch #homebtn { display: inline-block; }

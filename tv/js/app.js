@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.10';
+  var VERSION = '0.6.11';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -114,8 +114,14 @@
     var w = window.innerWidth, ht = window.innerHeight, st = document.body.style, rs = document.documentElement.style;
     var s = Math.min(w / 1920, ht / 1080);
     if (s > 0.99 && s < 1.01) { st.transform = ''; rs.width = ''; rs.height = ''; return; }
+    // Dec 18: use the whole screen height (an iPad is taller than a TV): the layout stays 1920 wide and grows taller,
+    // so long screens show more and nothing sits above an empty strip
+    var tall = Math.max(1080, Math.floor(ht / s));
     st.transformOrigin = '0 0';
     st.transform = 'scale(' + s + ')';
+    st.height = tall + 'px';
+    $('main').style.height = (tall - 92) + 'px';
+    $('overlay').style.height = tall + 'px';
     // centre it sideways; keep it at the top
     st.marginLeft = Math.max(0, Math.round((w - 1920 * s) / 2)) + 'px';
     rs.width = w + 'px'; rs.height = ht + 'px'; rs.overflow = 'hidden';
@@ -133,8 +139,11 @@
     var root = h('div', 'screen active');
     main.appendChild(root);
     screen = { name: name, back: onBack || goHome, key: onKey || null };
+    main.setAttribute('data-screen', name);
     // the on-screen Back button (touch screens only) does what the remote's Back does; not on the home screen
-    $('backbtn').style.visibility = name === 'home' ? 'hidden' : 'visible';
+    $('backbtn').style.display = name === 'home' ? 'none' : '';
+    // ...and a Home button (touch screens), except during a session, where Back opens the pause menu instead
+    $('homebtn').style.display = /^(home|session|safetynote|selfcheck|note|free)$/.test(name) ? 'none' : '';
     build(root);
     focusFirst();
   }
@@ -223,6 +232,7 @@
   }
   document.addEventListener('keydown', onKey);
   $('backbtn').addEventListener('click', function () { onKey({ keyCode: 10009, preventDefault: function () {} }); });
+  $('homebtn').addEventListener('click', function () { A.resume(); goHome(); });
   function onKey(e) {
     A.resume();
     var k = KEY[e.keyCode];
@@ -313,7 +323,7 @@
     show('before', function (root) {
       add(root, h('h1', null, plan.routine.name + ': before we start'));
       add(root, h('p', 'safety', C.safety.stopIfHurts));
-      add(root, h('p', 'sub', 'Check you have space around you and a steady barre. Press Back at any time to pause or stop.'));
+      add(root, h('p', 'sub', 'Check you have space around you and a steady barre. ' + (TOUCH ? 'Tap ‹ Back at any time to pause or stop.' : 'Press Back at any time to pause or stop.')));
       if (settings.preview) {
         add(root, h('p', 'warn', 'Preview: this routine uses placeholder and draft content. It is for testing only, not for real practice.'));
       }
@@ -481,7 +491,7 @@
       if (skill.teacherNote) { add(info, h('div', 'note', skill.teacherNote)); }
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
-      add(foot, h('span', null, 'OK: pause  ·  Back: menu'));
+      add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : 'OK: pause  ·  Back: menu'));
       ui.paused = add(root, h('div', 'paused', ''));
     }, function () { pauseMenu(done); }, function (k) {
       if (k === 'ok' || k === 'playpause') {
@@ -615,7 +625,7 @@
       ui.count = add(info, h('div', 'countbig', ''));
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
-      add(foot, h('span', null, 'OK: pause  ·  Back: menu'));
+      add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : 'OK: pause  ·  Back: menu'));
       ui.paused = add(root, h('div', 'paused', ''));
     }, function () { pauseMenu(finishFree); }, function (k) {
       if (k === 'ok' || k === 'playpause') { if (S.pauseStart) { resume(); } else { pause(); } return true; }
@@ -846,13 +856,14 @@
     setStatus('Parents');
     show('grownups', function (root) {
       add(root, h('h1', null, 'Parents'));
-      add(root, h('p', 'sub', 'Only you see this part. Everything here is kept on this TV.'));
+      add(root, h('p', 'sub', 'Only you see this part. Everything here is kept on this ' + (TOUCH ? 'device.' : 'TV.')));
       var grid = add(root, h('div', 'grid'));
       add(grid,
         btn('Progress and levels', goParentProgress, 'tile wide primary', 'His level, readiness, the thing to work on, practice per skill'),
         btn('Settings and safety', goSettings, 'tile wide', 'Practice length, sound, safety setup check, Preview, today'),
-        btn('Practice log', goLog, 'tile wide', 'Every session: when, which routine, how long, how it ended'),
-        btn('TV tests', function () { window.location.href = 'tests.html'; }, 'tile wide', 'The Stage 0 checks for this TV'));
+        btn('Practice log', goLog, 'tile wide', 'Every session: when, which routine, how long, how it ended'));
+      // the TV tests page is made for the TV remote only, so it isn't offered on a touch screen
+      if (!TOUCH) { add(grid, btn('TV tests', function () { window.location.href = 'tests.html'; }, 'tile wide', 'The Stage 0 checks for this TV')); }
       add(root, h('p', 'note', 'Ballet Practice ' + VERSION + ' · content ' + C.version));
     });
   }
