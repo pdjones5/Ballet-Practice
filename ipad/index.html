@@ -319,17 +319,19 @@ function seekTo(t) {
     video.currentTime = t;
   });
 }
-async function stepThrough() {
+// runId: each clip gets a number; a loop from an earlier clip stops as soon as a newer clip starts (Dec 20 review).
+let runId = 0;
+async function stepThrough(myRun) {
   const end = video.duration;
-  for (let i = 0; running; i++) {
+  for (let i = 0; running && myRun === runId; i++) {
     // the middle of each 1/30 s step, so it never lands on the boundary between two video frames
     const t = (i + 0.5) * STEP;
     if (!(t < end)) { break; }
     const ok = await seekTo(t);
-    if (!running) { return; }
+    if (!running || myRun !== runId) { return; }
     if (ok) { trackOne(t); }
   }
-  if (running) { running = false; finish(); }
+  if (running && myRun === runId) { running = false; finish(); }
 }
 
 let trackerUsed = false;
@@ -340,18 +342,25 @@ async function startTracking(file, test) {
   clipSkill = test ? L.byId(C.skills, test.skill) : currentSkill();
   clipView = test ? test.view : $("view").value;
   if (!clipSkill) { setStatus("Choose a skill first.", "bad"); return; }
+  // stop any clip still being looked at, and forget the last result, before starting this one
+  running = false; playing = false; const myRun = ++runId; report = null;
   if (test) { $("status").scrollIntoView({ behavior: "smooth", block: "center" }); }
   // A fresh tracker for every clip: it smooths using earlier frames, so this keeps runs repeatable.
-  if (trackerUsed) { await loadModel(); if (!landmarker) { return; } }
+  if (trackerUsed) { await loadModel(); if (!landmarker || myRun !== runId) { return; } }
   trackerUsed = true;
   video.src = URL.createObjectURL(file);
   video.onloadedmetadata = () => {
+    if (myRun !== runId) { return; }
     const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
     canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
     frames = []; marks = []; lastVideoTime = -1; lastTs = 0; running = true;
     $("results").hidden = true; $("watch").hidden = false;
     video.pause();
-    stepThrough().catch(e => { running = false; setStatus("I couldn't look through the video: " + e, "bad"); });
+    stepThrough(myRun).catch(e => {
+      if (myRun !== runId) { return; }
+      running = false; report = null; frames = []; marks = []; $("watch").hidden = true;
+      setStatus("I couldn't look through the video: " + e, "bad");
+    });
   };
 }
 video.addEventListener("ended", () => { if (playing) { playing = false; } });
@@ -466,7 +475,7 @@ function drawGuide(t) {
     (clipSkill.demoRef ? "A demonstration clip is listed for this skill." : "No demonstration clip yet.");
 }
 function drawAt(t) {
-  if (!frames.length) { return; }
+  if (!frames.length || !report) { return; }
   if (video.readyState >= 2) { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); }
   const i = nearestFrame(t);
   if (marks[i]) { drawSkeleton(marks[i], report.clearMask[i]); }
@@ -479,7 +488,7 @@ function playLoop() {
   requestAnimationFrame(playLoop);
 }
 function play(rate, from) {
-  if (running || !frames.length) { return; }
+  if (running || !frames.length || !report) { return; }
   video.playbackRate = rate;
   video.currentTime = from || 0;
   playing = true;
@@ -667,7 +676,7 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-16";
+const APP_VERSION = "ipad-17";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 
 // ---------- problem report (Dec 20): what's needed to fix a problem, copied for a message; nothing is sent ----------

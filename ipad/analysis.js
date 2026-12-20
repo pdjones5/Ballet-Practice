@@ -675,15 +675,24 @@
       var baseL = [], baseR = [];
       for (var b1 = 0; b1 < frames.length; b1++) { if (clear[b1] && frames[b1].person) { baseL.push(frames[b1].lk); baseR.push(frames[b1].rk); } }
       var stL = percentile(baseL, 0.9), stR = percentile(baseR, 0.9), worstGap = 0, worstBend = 0, lateLeft = false;
-      function straightAgain(bend, key, st) {
-        var deepest = bend.from, j2;
-        for (j2 = bend.from; j2 <= bend.to; j2++) { if (frames[j2].person && frames[j2][key] < frames[deepest][key]) { deepest = j2; } }
-        for (j2 = deepest; j2 < frames.length; j2++) { if (frames[j2].person && frames[j2][key] >= st - SETTINGS.bend.edge) { return frames[j2].t; } }
+      // when the knee is straight again after the bend's deepest point; only clear frames count, and if the view goes
+      // unclear (or the next bend starts) before it is straight, the answer is unknown (Dec 20 review)
+      function straightAgain(bend, key, st, limit) {
+        var deepest = -1, j2;
+        for (j2 = bend.from; j2 <= bend.to; j2++) {
+          if (clear[j2] && frames[j2].person && (deepest < 0 || frames[j2][key] < frames[deepest][key])) { deepest = j2; }
+        }
+        if (deepest < 0) { return null; }
+        for (j2 = deepest; j2 < limit; j2++) {
+          if (!clear[j2] || !frames[j2].person) { return null; }
+          if (frames[j2][key] >= st - SETTINGS.bend.edge) { return frames[j2].t; }
+        }
         return null;
       }
       for (var b2 = 0; b2 < bends.length; b2++) {
         if (!bends[b2].clear) { continue; }
-        var tl = straightAgain(bends[b2], 'lk', stL), tr = straightAgain(bends[b2], 'rk', stR);
+        var lim = b2 + 1 < bends.length ? bends[b2 + 1].from : frames.length;
+        var tl = straightAgain(bends[b2], 'lk', stL, lim), tr = straightAgain(bends[b2], 'rk', stR, lim);
         if (tl === null || tr === null) { continue; }
         if (Math.abs(tl - tr) > worstGap) { worstGap = Math.abs(tl - tr); worstBend = b2 + 1; lateLeft = tl > tr; }
       }

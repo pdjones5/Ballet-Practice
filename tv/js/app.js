@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.12';
+  var VERSION = '0.6.13';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -44,7 +44,7 @@
   function doneToday() { return settings.oneADay !== false && read('lastSessionDay', '') === today() && read('extraAllowed', '') !== today(); }
   // Daily strength and stretch is on top of practice (his teacher: short daily stretching), so it has its own
   // once-a-day mark and doesn't use up the day's one practice session (Dec 18, a grown-up's decision).
-  function stretchDoneToday() { return settings.oneADay !== false && read('lastStretchDay', '') === today() && read('extraAllowed', '') !== today(); }
+  function stretchDoneToday() { return settings.oneADay !== false && read('lastStretchDay', '') === today() && read('extraStretchAllowed', '') !== today(); }
   function routineDoneToday(r) { return r.onTopOfPractice ? stretchDoneToday() : doneToday(); }
   function clock(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
 
@@ -420,7 +420,8 @@
   function startSession(plan) {
     S = { plan: plan, parts: plan.parts, idx: -1, startedAt: Date.now(), pausedTotal: 0, pauseStart: 0,
       capMs: settings.minutes * 60 * 1000, exercisesDone: 0, ended: false, wrapping: false };
-    if (plan.routine.onTopOfPractice) { write('lastStretchDay', today()); }
+    // each allowance from "Allow another session today" is used up by one session of its own kind
+    if (plan.routine.onTopOfPractice) { write('lastStretchDay', today()); write('extraStretchAllowed', ''); }
     else { write('lastSessionDay', today()); write('extraAllowed', ''); }
     logEvent('session_start', { result: plan.routine.id });
     A.resume();
@@ -497,7 +498,7 @@
       for (var i = 0; i < skill.safety.length; i++) { add(ul, h('li', 'safety', skill.safety[i])); }
       add(root, h('p', 'sub', 'A grown-up can read this with you. If anything hurts, stop.'));
       add(root, btn('Carry on', then, 'primary'));
-    }, function () { pauseMenu(then); });
+    }, function () { pauseMenu(nextPart); }); // Skip this part skips the exercise too
     sessionBar('Before this exercise');
   }
 
@@ -964,10 +965,11 @@
         settings.preview = !settings.preview; saveSettings(); refocus(goSettings, 'prev');
       }, 'prev'));
       var extraOk = read('extraAllowed', '') === today();
-      var another = btn(doneToday() ? 'Allow another session today' : (extraOk ? 'Allowed ✓' : 'Not needed: today is still free'), function () {
-        write('extraAllowed', today()); refocus(goSettings, 'again');
+      var anyDone = doneToday() || stretchDoneToday();
+      var another = btn(anyDone ? 'Allow another session today' : (extraOk ? 'Allowed ✓' : 'Not needed: today is still free'), function () {
+        write('extraAllowed', today()); write('extraStretchAllowed', today()); refocus(goSettings, 'again');
       }, 'again');
-      another.disabled = !doneToday();
+      another.disabled = !anyDone;
       row('Today', another);
       row('One session a day', btn(settings.oneADay !== false ? 'On (OK to turn off for testing)' : 'Off: unlimited for now (OK to turn on)', function () {
         settings.oneADay = settings.oneADay === false; settings.oneADayChosen = true; saveSettings(); refocus(goSettings, 'oneday');
