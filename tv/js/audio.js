@@ -65,9 +65,11 @@ var BalletAudio = (function () {
   // then no language at all.
   function voiceWays() {
     var list = speech && speech.getVoices ? speech.getVoices() : [], ways = [{ lang: 'en-GB', voice: null, label: 'en-GB' }], i;
-    for (i = 0; i < list.length; i++) { if (/^en[-_]GB/i.test(list[i].lang)) { ways.push({ lang: list[i].lang, voice: list[i], label: list[i].name }); } }
-    for (i = 0; i < list.length; i++) { if (/^en/i.test(list[i].lang) && !/^en[-_]GB/i.test(list[i].lang)) { ways.push({ lang: list[i].lang, voice: list[i], label: list[i].name }); } }
-    for (i = 0; i < list.length; i++) { if (list[i]['default'] && !/^en/i.test(list[i].lang)) { ways.push({ lang: list[i].lang, voice: list[i], label: list[i].name }); } }
+    // voices can share a name (the Frame's browser called one just "female"), so a label is number + name + language
+    function way(k) { return { lang: list[k].lang, voice: list[k], label: (k + 1) + ' ' + list[k].name + ' ' + list[k].lang }; }
+    for (i = 0; i < list.length; i++) { if (/^en[-_]GB/i.test(list[i].lang)) { ways.push(way(i)); } }
+    for (i = 0; i < list.length; i++) { if (/^en/i.test(list[i].lang) && !/^en[-_]GB/i.test(list[i].lang)) { ways.push(way(i)); } }
+    for (i = 0; i < list.length; i++) { if (list[i]['default'] && !/^en/i.test(list[i].lang)) { ways.push(way(i)); } }
     ways.push({ lang: '', voice: null, label: 'device default' });
     return ways;
   }
@@ -153,7 +155,9 @@ var BalletAudio = (function () {
     test: function () {
       resume();
       var m = mode; mode = mode === 'off' ? 'music' : mode; chime(); mode = m;
-      var v = voiceOn; voiceOn = true; say('Sound check. One, two, three.', 12); voiceOn = v;
+      var v = voiceOn; voiceOn = true;
+      try { localStorage.removeItem('bp_voicePick'); } catch (e) { /* ignore */ } // a test tries every way again
+      say('Sound check. One, two, three.', 20); voiceOn = v;
       return (ctx ? ctx.state : 'none') + (speech ? ', voices ' + (speech.getVoices ? speech.getVoices().length : 0) : ', no voice');
     },
     speechStatus: function () { return speechState; },
