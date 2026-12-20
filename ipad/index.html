@@ -71,6 +71,29 @@
 </header>
 <main>
   <section>
+    <details class="tests" id="cameraHelp">
+      <summary>Setting up the camera</summary>
+      <p class="note">The checks compare one clip with the next, so the camera needs to be in the same place, at the same
+        height, every time.</p>
+      <ul class="note">
+        <li><b>Lens at hip height.</b> Measure from the floor to the top of the dancer’s hip bone. The camera lens goes at
+          that height, not the middle of the iPad.</li>
+        <li><b>Upright, not tilted.</b> A tilt up or down changes how long the legs look, and with it the angles.</li>
+        <li><b>Steady.</b> Before filming, record a few seconds while you stamp near the stand. If the picture moves, add
+          weight or find a firmer spot.</li>
+        <li><b>Whole body in the picture,</b> head to feet, with a little space above and below. Use the normal 1× lens,
+          not 0.5×.</li>
+        <li><b>Same spot every time.</b> Put tape on the floor where the stand goes and where the dancer stands, and mark
+          the stand’s height. Film each test the same way round (portrait or landscape) each time.</li>
+        <li>Good light from the front or side, not a bright window behind. Normal video, not slow-mo or cinematic.</li>
+      </ul>
+      <p class="note">Stands that work: a chair or stool with books to bring the lens to hip height, the iPad leaning
+        upright against something solid; a heavy music stand with the desk turned upright, the iPad resting on its ledge
+        and held with bands kept clear of the lens; or a tripod with a tablet clamp.</p>
+    </details>
+  </section>
+
+  <section>
     <details class="tests" id="testsBox">
       <summary>Grown-ups: tests to film, and notes to send back</summary>
       <p class="note">Each test says what to film. Film it with the Camera app, then tap “Choose this test’s clip”: the page checks it by
@@ -626,7 +649,7 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-14";
+const APP_VERSION = "ipad-15";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 fillSkills();
 renderTests();
