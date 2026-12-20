@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.13';
+  var VERSION = '0.6.14';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -123,7 +123,7 @@
       'Where: ' + whereRunning(),
       'Screen: ' + window.innerWidth + ' x ' + window.innerHeight + (TOUCH ? ', touch' : ', remote/keyboard'),
       'Sound: ' + settings.sound + ', sound ' + A.soundState() + '; spoken counts ' + (settings.voice ? 'on' : 'off') +
-        (A.canSpeak() ? ', voice ' + A.speechStatus() : ', no voice on this screen'),
+        (A.canSpeak() ? ', voice ' + A.speechStatus() + '\nVoices: ' + A.voiceList() : ', no voice on this screen'),
       'Settings: ' + settings.minutes + ' min, Preview ' + (settings.preview ? 'on' : 'off') + ', one session a day ' +
         (settings.oneADay !== false ? 'on' : 'off') + ', safety check ' + (setupDone() ? 'done' : 'not done'),
       'Last screens: ' + screenTrail.join(' > '),
@@ -958,8 +958,11 @@
         setTimeout(function () {
           var e2 = $('main').querySelector('.sndtest');
           if (e2) { e2.textContent = 'Sound ' + st + '; voice ' + A.speechStatus() + '. Nothing? Check the volume and Silent Mode, then tap again.'; }
-        }, 3500);
+          var vl = $('main').querySelector('.voicelist');
+          if (vl) { vl.textContent = 'Voices on this screen: ' + A.voiceList(); }
+        }, 6000);
       }, 'sndtest'));
+      add(rows, h('p', 'note voicelist', ''));
       row('Safety setup check', btn(setupDone() ? 'Done ✓ (OK to redo)' : 'Not done yet: start it', goSetupCheck, 'chk'));
       row('Preview draft content', btn(settings.preview ? 'On: drafts showing (OK to turn off)' : 'Off (OK to turn on)', function () {
         settings.preview = !settings.preview; saveSettings(); refocus(goSettings, 'prev');

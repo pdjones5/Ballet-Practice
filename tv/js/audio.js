@@ -59,17 +59,49 @@ var BalletAudio = (function () {
   // still waiting (cancelling right before speaking can swallow the new phrase on the iPad).
   // speechState records what the last phrase did, for Parents > Test sound.
   var speechState = 'not tried yet';
-  function say(text) {
+  // Dec 20 (the TV listed 7 voices but answered 'synthesis-failed' for en-GB): if a phrase fails, try the next way of
+  // speaking and remember the first one that works (localStorage bp_voicePick). Ways, in order: British English by
+  // language only (works on the iPad), each British voice, each other English voice, the device's default voice,
+  // then no language at all.
+  function voiceWays() {
+    var list = speech && speech.getVoices ? speech.getVoices() : [], ways = [{ lang: 'en-GB', voice: null, label: 'en-GB' }], i;
+    for (i = 0; i < list.length; i++) { if (/^en[-_]GB/i.test(list[i].lang)) { ways.push({ lang: list[i].lang, voice: list[i], label: list[i].name }); } }
+    for (i = 0; i < list.length; i++) { if (/^en/i.test(list[i].lang) && !/^en[-_]GB/i.test(list[i].lang)) { ways.push({ lang: list[i].lang, voice: list[i], label: list[i].name }); } }
+    for (i = 0; i < list.length; i++) { if (list[i]['default'] && !/^en/i.test(list[i].lang)) { ways.push({ lang: list[i].lang, voice: list[i], label: list[i].name }); } }
+    ways.push({ lang: '', voice: null, label: 'device default' });
+    return ways;
+  }
+  function savedPick() { try { return localStorage.getItem('bp_voicePick') || ''; } catch (e) { return ''; } }
+  function wayIndex(ways) {
+    var want = savedPick();
+    for (var i = 0; i < ways.length; i++) { if (ways[i].label === want) { return i; } }
+    return 0;
+  }
+  // retries: how many more ways to try if this one fails (Test sound tries them all; counts try one more each time)
+  function say(text, retries) {
     if (!voiceOn || !speech || !text) { return; }
     try {
       if (speech.pending) { speech.cancel(); }
       if (speech.paused) { speech.resume(); }
+      var ways = voiceWays(), idx = wayIndex(ways), way = ways[idx];
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-GB'; u.rate = 1.15; u.volume = 1;
-      speechState = 'asked, no reply';
-      u.onstart = function () { speechState = 'started'; };
-      u.onend = function () { speechState = 'finished'; };
-      u.onerror = function (e) { speechState = 'error: ' + ((e && e.error) || 'unknown'); };
+      if (way.lang) { u.lang = way.lang; }
+      if (way.voice) { u.voice = way.voice; }
+      u.rate = 1.15; u.volume = 1;
+      speechState = 'asked, no reply (' + way.label + ')';
+      u.onstart = function () { speechState = 'started (' + way.label + ')'; };
+      u.onend = function () { speechState = 'finished (' + way.label + ')'; };
+      u.onerror = function (e) {
+        var why = (e && e.error) || 'unknown';
+        speechState = 'error: ' + why + ' (' + way.label + ')';
+        if (why === 'interrupted' || why === 'canceled') { return; }
+        if (idx + 1 < ways.length) {
+          try { localStorage.setItem('bp_voicePick', ways[idx + 1].label); } catch (x) { /* ignore */ }
+          if (retries > 0) { say(text, retries - 1); }
+        } else {
+          speechState = 'error: no voice on this screen works (' + why + ')';
+        }
+      };
       speech.speak(u);
     } catch (e) { speechState = 'error: ' + e.message; }
   }
@@ -121,10 +153,15 @@ var BalletAudio = (function () {
     test: function () {
       resume();
       var m = mode; mode = mode === 'off' ? 'music' : mode; chime(); mode = m;
-      var v = voiceOn; voiceOn = true; say('Sound check. One, two, three.'); voiceOn = v;
+      var v = voiceOn; voiceOn = true; say('Sound check. One, two, three.', 12); voiceOn = v;
       return (ctx ? ctx.state : 'none') + (speech ? ', voices ' + (speech.getVoices ? speech.getVoices().length : 0) : ', no voice');
     },
     speechStatus: function () { return speechState; },
+    voiceList: function () {
+      var list = speech && speech.getVoices ? speech.getVoices() : [], out = [];
+      for (var i = 0; i < list.length; i++) { out.push(list[i].name + ' (' + list[i].lang + (list[i]['default'] ? ', default' : '') + ')'); }
+      return out.join('; ') || 'none listed';
+    },
     soundState: function () { return ctx ? ctx.state : 'not started'; },
     getMode: function () { return mode; }
   };
