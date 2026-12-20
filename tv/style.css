@@ -118,3 +118,8 @@ button[disabled] { opacity: 0.45; }
 #backbtn { display: none; font-size: 30px; padding: 8px 26px; margin-right: 30px; vertical-align: middle; }
 #homebtn { display: none; font-size: 30px; padding: 8px 26px; margin-right: 30px; vertical-align: middle; }
 html.touch #backbtn, html.touch #homebtn { display: inline-block; }
+
+/* Parents > Report a problem */
+.reporttext { width: 1700px; height: 520px; font: 26px/1.4 Menlo, Consolas, monospace; background: #1e1b26; color: #f2eef7;
+  border: 2px solid #3b3648; border-radius: 16px; padding: 20px; box-sizing: border-box; margin-bottom: 20px; }
+.row .btn { margin-right: 20px; }

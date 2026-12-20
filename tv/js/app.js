@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.11';
+  var VERSION = '0.6.12';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -96,6 +96,69 @@
     toastTimer = setTimeout(function () { t.style.display = 'none'; }, 3500);
   }
 
+  // ================= problem reports (Dec 20) =================
+  // Errors and the last few screens are noted so Parents > Report a problem can list them. Kept on this device only;
+  // nothing is sent anywhere. The last 5 errors are kept between openings, so a crash still shows next time.
+  var screenTrail = [];
+  window.addEventListener('error', function (e) {
+    try {
+      var list = read('errors', []);
+      list.push(new Date().toISOString().slice(0, 16) + ' ' + (e.message || 'error') +
+        (e.filename ? ' (' + String(e.filename).split('/').pop().split('?')[0] + ':' + e.lineno + ')' : ''));
+      write('errors', list.slice(-5));
+    } catch (x) { /* ignore */ }
+  });
+  function whereRunning() {
+    if (IN_LAUNCHER) { return 'TV app (installed, live site)'; }
+    if (/Tizen/i.test(navigator.userAgent)) { return location.protocol === 'file:' || location.protocol === 'app:' ? 'TV app (packaged copy)' : 'TV browser'; }
+    if (navigator.standalone) { return 'iPad/iPhone home-screen app'; }
+    if (TOUCH) { return 'touch-screen browser (Safari?)'; }
+    return 'computer browser';
+  }
+  function problemReport() {
+    var errs = read('errors', []);
+    return [
+      'Ballet Practice problem report',
+      'Version: TV app ' + VERSION + ', content ' + C.version,
+      'Where: ' + whereRunning(),
+      'Screen: ' + window.innerWidth + ' x ' + window.innerHeight + (TOUCH ? ', touch' : ', remote/keyboard'),
+      'Sound: ' + settings.sound + ', sound ' + A.soundState() + '; spoken counts ' + (settings.voice ? 'on' : 'off') +
+        (A.canSpeak() ? ', voice ' + A.speechStatus() : ', no voice on this screen'),
+      'Settings: ' + settings.minutes + ' min, Preview ' + (settings.preview ? 'on' : 'off') + ', one session a day ' +
+        (settings.oneADay !== false ? 'on' : 'off') + ', safety check ' + (setupDone() ? 'done' : 'not done'),
+      'Last screens: ' + screenTrail.join(' > '),
+      'Recent errors: ' + (errs.length ? '\n  ' + errs.join('\n  ') : 'none'),
+      'Time: ' + new Date().toString().slice(0, 24),
+      '',
+      'What I did:',
+      'What I expected:',
+      'What happened instead:'
+    ].join('\n');
+  }
+  function goReport() {
+    setStatus('Parents · Report a problem');
+    var text = problemReport();
+    show('report', function (root) {
+      add(root, h('h1', null, 'Report a problem'));
+      add(root, h('p', 'sub', TOUCH ? 'Copy this, paste it into your message, and fill in the last three lines. Add a screenshot if you can.'
+        : 'Take a photo of this screen and send it with a line about what happened.'));
+      var box = add(root, h('textarea', 'reporttext'));
+      box.value = text; box.readOnly = true;
+      var row = add(root, h('div', 'row'));
+      var copyBtn = btn('Copy', function () {
+        var done = function () { copyBtn.firstChild.nodeValue = 'Copied ✓'; };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function () { box.select(); document.execCommand('copy'); done(); }); }
+          else { box.select(); document.execCommand('copy'); done(); }
+        } catch (e) { box.select(); }
+      }, 'primary');
+      add(row, copyBtn);
+      if (navigator.share) { add(row, btn('Share', function () { navigator.share({ text: text }).catch(function () {}); })); }
+      add(row, btn('Clear the error list', function () { write('errors', []); goReport(); }));
+      add(row, btn('Back', goGrownups));
+    }, goGrownups);
+  }
+
   // ================= screens and focus =================
   var screen = { name: '', back: null, key: null };
   var focused = null;
@@ -140,6 +203,7 @@
     main.appendChild(root);
     screen = { name: name, back: onBack || goHome, key: onKey || null };
     main.setAttribute('data-screen', name);
+    if (name !== 'report') { screenTrail.push(name); if (screenTrail.length > 6) { screenTrail.shift(); } }
     // the on-screen Back button (touch screens only) does what the remote's Back does; not on the home screen
     $('backbtn').style.display = name === 'home' ? 'none' : '';
     // ...and a Home button (touch screens), except during a session, where Back opens the pause menu instead
@@ -861,7 +925,8 @@
       add(grid,
         btn('Progress and levels', goParentProgress, 'tile wide primary', 'His level, readiness, the thing to work on, practice per skill'),
         btn('Settings and safety', goSettings, 'tile wide', 'Practice length, sound, safety setup check, Preview, today'),
-        btn('Practice log', goLog, 'tile wide', 'Every session: when, which routine, how long, how it ended'));
+        btn('Practice log', goLog, 'tile wide', 'Every session: when, which routine, how long, how it ended'),
+        btn('Report a problem', goReport, 'tile wide', 'The details to send with a problem: version, sound, errors'));
       // the TV tests page is made for the TV remote only, so it isn't offered on a touch screen
       if (!TOUCH) { add(grid, btn('TV tests', function () { window.location.href = 'tests.html'; }, 'tile wide', 'The Stage 0 checks for this TV')); }
       add(root, h('p', 'note', 'Ballet Practice ' + VERSION + ' · content ' + C.version));

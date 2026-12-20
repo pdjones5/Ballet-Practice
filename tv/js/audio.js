@@ -125,6 +125,7 @@ var BalletAudio = (function () {
       return (ctx ? ctx.state : 'none') + (speech ? ', voices ' + (speech.getVoices ? speech.getVoices().length : 0) : ', no voice');
     },
     speechStatus: function () { return speechState; },
+    soundState: function () { return ctx ? ctx.state : 'not started'; },
     getMode: function () { return mode; }
   };
 })();

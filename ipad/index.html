@@ -13,6 +13,20 @@
 <meta name="theme-color" content="#221e2d">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
+<script>
+// Dec 20: note errors (kept on this iPad, last 5) for "Copy a problem report" at the bottom of the page.
+(function () {
+  function note(msg) {
+    try {
+      const list = JSON.parse(localStorage.getItem("bp_ipad_errors") || "[]");
+      list.push(new Date().toISOString().slice(0, 16) + " " + msg);
+      localStorage.setItem("bp_ipad_errors", JSON.stringify(list.slice(-5)));
+    } catch (e) { /* ignore */ }
+  }
+  window.addEventListener("error", e => note((e.message || "error") + (e.filename ? " (" + String(e.filename).split("/").pop().split("?")[0] + ":" + e.lineno + ")" : "")));
+  window.addEventListener("unhandledrejection", e => note("promise: " + ((e.reason && (e.reason.message || e.reason)) || "rejected")));
+})();
+</script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font: 18px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; background: #15131c; color: #f2eef7; }
@@ -159,6 +173,10 @@
     <div class="row"><button id="clearHist" class="quiet">Forget this skill's history</button></div>
     <p class="note">Only the numbers are kept, on this iPad. The video itself stays in Photos.</p>
     <p class="note" id="appVersion"></p>
+    <div class="row"><button id="reportBtn" class="quiet">Copy a problem report</button></div>
+    <p class="note" id="reportNote" hidden>Copied. Paste it into your message, fill in the last three lines, and add a
+      screenshot if you can. It has numbers and settings only, never video.</p>
+    <textarea id="reportText" hidden readonly style="width:100%;height:220px;font:13px/1.4 ui-monospace,Menlo,monospace"></textarea>
   </section>
 </main>
 
@@ -649,8 +667,33 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-15";
+const APP_VERSION = "ipad-16";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
+
+// ---------- problem report (Dec 20): what's needed to fix a problem, copied for a message; nothing is sent ----------
+$("reportBtn").addEventListener("click", async () => {
+  const errs = JSON.parse(localStorage.getItem("bp_ipad_errors") || "[]");
+  const s = currentSkill();
+  const text = [
+    "Ballet Practice problem report",
+    "Version: iPad filming page " + APP_VERSION + ", content " + C.version,
+    "Where: " + (navigator.standalone ? "home-screen app" : "Safari (or another browser)"),
+    "Screen: " + innerWidth + " x " + innerHeight,
+    "Tracker: " + (delegateUsed || "not started yet") + (running ? ", running" : ""),
+    "Skill chosen: " + (s ? s.name : "none") + "; filmed from " + $("view").value + (clipSkill ? "; last clip: " + clipSkill.name : ""),
+    "Status line: " + ($("status") ? $("status").textContent.trim().slice(0, 160) : ""),
+    "Recent errors: " + (errs.length ? "\n  " + errs.join("\n  ") : "none"),
+    "Time: " + new Date().toString().slice(0, 24),
+    "",
+    "What I did:",
+    "What I expected:",
+    "What happened instead:"
+  ].join("\n");
+  const box = $("reportText");
+  box.value = text; box.hidden = false;
+  try { await navigator.clipboard.writeText(text); } catch (e) { box.select(); try { document.execCommand("copy"); } catch (x) { /* ignore */ } }
+  $("reportNote").hidden = false;
+});
 fillSkills();
 renderTests();
 drawGuideIdle();
