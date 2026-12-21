@@ -24,9 +24,59 @@ var BalletAudio = (function () {
       ctx = new AC();
       master = ctx.createGain();
       master.gain.value = 0.6;
-      master.connect(ctx.destination);
+      // a gentle limiter, so the louder music (Dec 21) never distorts on small speakers
+      if (ctx.createDynamicsCompressor) {
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -12; comp.ratio.value = 6;
+        master.connect(comp); comp.connect(ctx.destination);
+      } else { master.connect(ctx.destination); }
+      loadClips();
     } catch (e) { ctx = null; }
     return ctx;
+  }
+
+  // ===== recorded counts (Dec 21) =====
+  // The Frame's browser lists voices but none will speak, and on the iPad spoken counts seemed to push the music down.
+  // So counts are short recordings (audio/voice/*.mp3: a British English voice, "Southern English Female" by the Piper
+  // project, trained on OpenSLR 83, CC BY-SA 4.0), played through the same sound as the music. The device's own voice
+  // is used only for other phrases, or until the recordings have loaded.
+  var CLIP_NAMES = ['1', '2', '3', '4', '5', '6', '7', '8', 'hold', 'rest'];
+  var clips = {}, clipsLoaded = 0, clipsAsked = false;
+  function loadClips() {
+    if (clipsAsked || !ctx || !window.XMLHttpRequest) { return; }
+    clipsAsked = true;
+    for (var i = 0; i < CLIP_NAMES.length; i++) {
+      (function (name) {
+        var x = new XMLHttpRequest();
+        x.open('GET', 'audio/voice/' + name + '.mp3', true);
+        x.responseType = 'arraybuffer';
+        x.onload = function () {
+          if (x.status !== 200 && x.status !== 0) { return; }
+          try {
+            ctx.decodeAudioData(x.response, function (buf) { clips[name] = buf; clipsLoaded++; }, function () { /* ignore */ });
+          } catch (e) { /* ignore */ }
+        };
+        try { x.send(); } catch (e) { /* ignore */ }
+      })(CLIP_NAMES[i]);
+    }
+  }
+  function clipFor(text) {
+    var t = String(text).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/^\s+|\s+$/g, '');
+    if (t === 'and rest') { return clips.rest; }
+    return clips[t] || null;
+  }
+  // true if a recording was played
+  function playClip(text) {
+    var buf = clipFor(text);
+    if (!buf || !ctx) { return false; }
+    try {
+      var src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf; g.gain.value = 1.4;
+      src.connect(g); g.connect(master);
+      src.start(ctx.currentTime + 0.01);
+      speechState = 'recorded voice (' + clipsLoaded + ' of ' + CLIP_NAMES.length + ' recordings)';
+      return true;
+    } catch (e) { return false; }
   }
 
   function resume() {
@@ -81,7 +131,10 @@ var BalletAudio = (function () {
   }
   // retries: how many more ways to try if this one fails (Test sound tries them all; counts try one more each time)
   function say(text, retries) {
-    if (!voiceOn || !speech || !text) { return; }
+    if (!voiceOn || !text) { return; }
+    ensure();
+    if (playClip(text)) { return; }
+    if (!speech) { return; }
     try {
       if (speech.pending) { speech.cancel(); }
       if (speech.paused) { speech.resume(); }
@@ -208,27 +261,27 @@ var BalletAudio = (function () {
     for (i = 0; i < len; i++) { beats.push([]); }
     function put(at, ev) { var b = Math.floor(at + 1e-6); if (b < len) { ev.o = at - b; beats[b].push(ev); } }
     for (i = 0, t = 0; i < mel.length; t += mel[i].beats, i++) {
-      if (mel[i].what !== 'r') { put(t, { f: noteFreq(mel[i].what), d: mel[i].beats, v: 0.11, type: 'triangle' }); }
+      if (mel[i].what !== 'r') { put(t, { f: noteFreq(mel[i].what), d: mel[i].beats, v: 0.24, type: 'triangle' }); }
     }
     for (i = 0, t = 0; i < ch.length; t += ch[i].beats, i++) {
       var m = /^([A-G])(#|b)?(m?)$/.exec(ch[i].what);
       if (!m) { continue; }
-      var root = 48 + NOTE_INDEX[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); // octave below middle C
-      if (root > 54) { root -= 12; }
+      var root = 60 + NOTE_INDEX[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); // octave below middle C
+      if (root > 66) { root -= 12; } // the octave below middle C up to F#: small speakers can't play lower (Dec 21)
       var third = root + (m[3] ? 3 : 4), fifth = root + 7;
       for (var k = 0; k < ch[i].beats; k++) {
         if (k === 0) {
-          put(t, { f: midiFreq(root), d: Math.min(ch[i].beats, 2), v: 0.16, type: 'sine' });
+          put(t, { f: midiFreq(root), d: Math.min(ch[i].beats, 2), v: 0.14, type: 'triangle', bass: true });
           if (piece.feel === 'slow') {
-            put(t, { f: midiFreq(third + 12), d: ch[i].beats, v: 0.035, type: 'sine' });
-            put(t, { f: midiFreq(fifth + 12), d: ch[i].beats, v: 0.035, type: 'sine' });
+            put(t, { f: midiFreq(third + 12), d: ch[i].beats, v: 0.06, type: 'sine' });
+            put(t, { f: midiFreq(fifth + 12), d: ch[i].beats, v: 0.06, type: 'sine' });
           }
         } else if (piece.feel === 'slow') {
-          put(t + k, { f: midiFreq(k % 2 ? fifth + 12 : third + 12), d: 0.9, v: 0.03, type: 'sine' }); // gentle pulse on each count
+          put(t + k, { f: midiFreq(k % 2 ? fifth + 12 : third + 12), d: 0.9, v: 0.055, type: 'sine' }); // gentle pulse on each count
         } else {
           var short = piece.feel === 'lively' ? 0.35 : 0.6;
-          put(t + k, { f: midiFreq(third + 12), d: short, v: 0.045, type: 'sine' }); // "oom-pah": chord on the other counts
-          put(t + k, { f: midiFreq(fifth + 12), d: short, v: 0.045, type: 'sine' });
+          put(t + k, { f: midiFreq(third + 12), d: short, v: 0.08, type: 'sine' }); // "oom-pah": chord on the other counts
+          put(t + k, { f: midiFreq(fifth + 12), d: short, v: 0.08, type: 'sine' });
         }
       }
     }
@@ -247,18 +300,19 @@ var BalletAudio = (function () {
   }
   // musicBeat: which beat of the piece to play (from 0, restarting on each side), or -1 in the lead-in and the turn
   // round, where only a soft pulse plays so he can feel the speed before count 1.
-  function playPiece(musicBeat, now, beat, index) {
+  function playPiece(musicBeat, now, beat, index, scale) {
+    scale = scale || 1;
     var beats = build(piece);
     if (musicBeat < 0) {
       var first = beats[0], bass = null;
-      for (var j = 0; j < first.length; j++) { if (first[j].type === 'sine' && first[j].o === 0) { bass = first[j]; break; } }
-      if (bass) { note(bass.f * 2, now, beat * 0.8, index % 4 === 0 ? 0.08 : 0.05, 'sine'); }
+      for (var j = 0; j < first.length; j++) { if (first[j].bass) { bass = first[j]; break; } }
+      if (bass) { note(bass.f * 2, now, beat * 0.8, index % 4 === 0 ? 0.12 : 0.08, 'sine'); }
       return;
     }
     var evs = beats[musicBeat % beats.length];
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
-      note(e.f, now + e.o * beat, Math.max(0.15, e.d * beat * 0.95), e.v, e.type);
+      note(e.f, now + e.o * beat, Math.max(0.15, e.d * beat * 0.95), e.v * scale, e.type);
     }
   }
 
@@ -275,6 +329,11 @@ var BalletAudio = (function () {
     pieces: PIECES,
     pieceBeats: function (id) { var p = pieceById(id); return p ? build(p) : null; },
     chime: chime,
+    // background music with no count (holds, rests, own-pace parts): one beat of the chosen piece, softer
+    music: function (musicBeat, bpm) {
+      if (mode !== 'music' || !piece || !ensure()) { return; }
+      playPiece(musicBeat, ctx.currentTime + 0.01, 60 / bpm, musicBeat, 0.6);
+    },
     say: function (text) { say(text, 1); }, // a spoken word without music (holds: "Hold", "3 2 1", "And rest")
     setMode: function (m) { mode = m; },
     setVoice: function (on) { voiceOn = !!on; if (!voiceOn && speech) { try { speech.cancel(); } catch (e) { /* ignore */ } } },
@@ -285,10 +344,17 @@ var BalletAudio = (function () {
       var m = mode; mode = mode === 'off' ? 'music' : mode; chime(); mode = m;
       var v = voiceOn; voiceOn = true;
       try { localStorage.removeItem('bp_voicePick'); } catch (e) { /* ignore */ } // a test tries every way again
-      say('Sound check. One, two, three.', 20); voiceOn = v;
+      // the recorded counts if they have loaded (they start loading on the first tap), else the device's voice
+      setTimeout(function () {
+        if (clips['1'] && clips['2'] && clips['3']) {
+          playClip('1'); setTimeout(function () { playClip('2'); }, 600); setTimeout(function () { playClip('3'); }, 1200);
+        } else { say('Sound check. One, two, three.', 20); }
+      }, 700);
+      voiceOn = v;
       return (ctx ? ctx.state : 'none') + (speech ? ', voices ' + (speech.getVoices ? speech.getVoices().length : 0) : ', no voice');
     },
     speechStatus: function () { return speechState; },
+    recordings: function () { return clipsLoaded + ' of ' + CLIP_NAMES.length; },
     voiceList: function () {
       var list = speech && speech.getVoices ? speech.getVoices() : [], out = [];
       for (var i = 0; i < list.length; i++) { out.push(list[i].name + ' (' + list[i].lang + (list[i]['default'] ? ', default' : '') + ')'); }

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.6.20'; // bump this (and config.xml) to test that updates arrive
+  var APP_VERSION = '0.6.21'; // bump this (and config.xml) to test that updates arrive
   var LOG_KEY = 'bp_log';
   var KEYS_KEY = 'bp_keys_seen';
 

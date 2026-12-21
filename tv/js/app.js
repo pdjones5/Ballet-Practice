@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.20';
+  var VERSION = '0.6.21';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -606,7 +606,9 @@
     S.musicTurn = (S.musicTurn || 0) + 1;
     var pieceName = A.choosePiece(baseBpm, S.musicTurn); // the piece suits the exercise's own feel, played at practice speed
     // held and own-pace exercises have no counts, so no music plays and none is named
-    if (ui.music) { ui.music.textContent = pieceName && !ownPace && !hold ? 'Music: ' + pieceName : ''; }
+    // held and own-pace exercises play it softly in the background, with no counts (Dec 21)
+    if (ui.music) { ui.music.textContent = pieceName ? 'Music: ' + pieceName : ''; }
+    var bgBeat = 0, bgLast = -1, bgMs = 60000 / (ownPace ? baseBpm : bpm);
 
     function done() {
       stopLoop();
@@ -635,6 +637,8 @@
         return;
       }
       if (ownPace) {
+        var ob = Math.floor((activeMs() - phaseStartActive) / bgMs);
+        if (ob !== bgLast) { bgLast = ob; A.music(ob, 60000 / bgMs); }
         var t = clock(activeMs() - phaseStartActive);
         if (ui.count.textContent !== t) { ui.count.textContent = t; }
         ui.phase.textContent = 'At your own pace';
@@ -656,6 +660,7 @@
       if (beat !== lastBeat && (ph.kind === 'hold' || ph.kind === 'rest')) {
         lastBeat = beat;
         var left = ph.beats - beat;
+        A.music(bgBeat++, bpm);
         if (beat === 0 && ph.kind === 'hold') { A.chime(); A.say('Hold'); }
         else if (beat === 0) { A.say('And rest'); }
         else if (ph.kind === 'hold' && left <= 3) { A.say(String(left)); }

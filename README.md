@@ -5,3 +5,5 @@ Published with GitHub Pages. Built from a private working repository; don't edit
 
 No video, images or results leave the device. No analytics or trackers. The body tracker is MediaPipe
 (`vendor/mediapipe`, Apache License 2.0, © Google LLC; see `vendor/mediapipe/README.md`).
+Spoken counts (`tv/audio/voice/*.mp3`) were made with Piper (rhasspy/piper, MIT) using its "Southern English Female"
+British English voice, trained on the OpenSLR 83 corpus (CC BY-SA 4.0); the recordings are shared under CC BY-SA 4.0.
