@@ -1,5 +1,5 @@
 /* Ballet Practice: counts and simple music, made in the browser (no audio files, nothing downloaded).
- * Plain ES5 (Chrome 76). Placeholder until real recorded accompaniment is chosen.
+ * Plain ES5 (Chrome 76). Music: short classical phrases played as notes (see PIECES below), or simple chords.
  *
  * Modes: 'music' (soft chords and a gentle note on each count), 'beat' (a click, stronger on count 1), 'off'.
  * Spoken counts (Dec 18): where the device can speak (iPad yes; the TV may not), the count is also said aloud in a
@@ -121,7 +121,9 @@ var BalletAudio = (function () {
 
   // Call once on every count. index: count number from 0 within the exercise; bpm: tempo;
   // spoken: the count to say aloud ('5'... '8' in the lead-in, then '1'... '8'), or nothing.
-  function count(index, bpm, spoken) {
+  // musicBeat (optional): the beat of the chosen piece to play (see choosePiece), -1 for a lead-in or turn-round pulse.
+  // Without it (or with no piece chosen), the simple chords play as before.
+  function count(index, bpm, spoken, musicBeat) {
     say(spoken);
     if (mode === 'off' || !ensure()) { return; }
     var now = ctx.currentTime + 0.01, beat = 60 / bpm, inBar = index % 4;
@@ -129,12 +131,134 @@ var BalletAudio = (function () {
       note(inBar === 0 ? 1320 : 880, now, 0.07, inBar === 0 ? 0.35 : 0.2, 'sine');
       return;
     }
+    if (piece && typeof musicBeat === 'number') { playPiece(musicBeat, now, beat, index); return; }
     var chord = CHORDS[Math.floor(index / 4) % CHORDS.length];
     if (inBar === 0) {
       note(chord[0], now, beat * 4, 0.22);
       for (var i = 1; i < chord.length; i++) { note(chord[i], now, beat * 3, 0.08); }
     } else {
       note(chord[1 + (inBar % 3)] * 2, now, beat * 0.9, 0.06);
+    }
+  }
+
+  // ================= classical pieces (Dec 21) =================
+  // Short phrases of well-known classical tunes (the compositions are long out of copyright; the notes are played here
+  // by the browser, no recordings). Every piece is in 2/4 or 4/4 with one count = one beat, so the movement always
+  // lands on the music: the piece follows the exercise's own tempo, and starts again on count 1 of each side.
+  // Pieces are lightly simplified (melody plus a simple accompaniment), like a class pianist's version.
+  // Notation: melody 'E4/1.5' = note E4 for 1.5 beats, 'r/1' = rest; chords 'Bm/4' = B minor for 4 beats.
+  // feel: slow (adagio, pliés, relevés), moderate (tendus, dégagés), lively (jumps, free dance).
+  var PIECES = [
+    { id: 'canon', name: 'Canon in D', composer: 'Pachelbel', feel: 'slow',
+      melody: 'F#5/2 E5/2 D5/2 C#5/2 B4/2 A4/2 B4/2 C#5/2 D5/2 C#5/2 B4/2 A4/2 G4/2 F#4/2 G4/2 E4/2',
+      chords: 'D/2 A/2 Bm/2 F#m/2 G/2 D/2 G/2 A/2 D/2 A/2 Bm/2 F#m/2 G/2 D/2 G/2 A/2' },
+    { id: 'going-home', name: 'Largo (Going Home), New World Symphony', composer: 'Dvořák', feel: 'slow',
+      melody: 'E4/1.5 G4/0.5 G4/2 E4/1.5 D4/0.5 C4/2 D4/1.5 E4/0.5 G4/1.5 E4/0.5 D4/4 ' +
+        'E4/1.5 G4/0.5 G4/2 E4/1.5 D4/0.5 C4/2 D4/1.5 E4/0.5 D4/1.5 C4/0.5 C4/4',
+      chords: 'C/4 C/2 F/2 G/4 G/4 C/4 C/2 F/2 G/4 C/4' },
+    { id: 'swan-lake', name: 'Swan Lake, Act 2 theme', composer: 'Tchaikovsky', feel: 'slow',
+      melody: 'F#4/2 B3/0.5 C#4/0.5 D4/0.5 E4/0.5 F#4/1.5 D4/0.5 F#4/1.5 D4/0.5 F#4/1.5 B3/0.5 D4/0.5 B3/0.5 G3/0.5 B3/0.5 D4/1 B3/3 ' +
+        'F#4/2 B3/0.5 C#4/0.5 D4/0.5 E4/0.5 F#4/1.5 D4/0.5 F#4/1.5 D4/0.5 F#4/1.5 B3/0.5 D4/0.5 B3/0.5 G3/0.5 B3/0.5 D4/1 B3/3',
+      chords: 'Bm/4 Bm/4 G/4 Bm/4 Bm/4 Bm/4 G/4 Bm/4' },
+    { id: 'ode-to-joy', name: 'Ode to Joy, Symphony No. 9', composer: 'Beethoven', feel: 'moderate',
+      melody: 'E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 E4/1.5 D4/0.5 D4/2 ' +
+        'E4/1 E4/1 F4/1 G4/1 G4/1 F4/1 E4/1 D4/1 C4/1 C4/1 D4/1 E4/1 D4/1.5 C4/0.5 C4/2',
+      chords: 'C/4 G/4 C/4 G/4 C/4 G/4 C/4 G/2 C/2' },
+    { id: 'surprise', name: 'Andante, Surprise Symphony', composer: 'Haydn', feel: 'moderate',
+      melody: 'C4/1 C4/1 E4/1 E4/1 G4/1 G4/1 E4/2 F4/1 F4/1 D4/1 D4/1 B3/1 B3/1 G3/2 ' +
+        'C4/1 C4/1 E4/1 E4/1 G4/1 G4/1 E4/2 F4/1 F4/1 D4/1 D4/1 B3/1 B3/1 G3/2',
+      chords: 'C/2 C/2 C/2 C/2 G/2 G/2 G/2 G/2 C/2 C/2 C/2 C/2 G/2 G/2 G/2 G/2' },
+    { id: 'twinkle', name: 'Variations on "Ah, vous dirai-je, maman"', composer: 'Mozart', feel: 'moderate',
+      melody: 'C4/1 C4/1 G4/1 G4/1 A4/1 A4/1 G4/2 F4/1 F4/1 E4/1 E4/1 D4/1 D4/1 C4/2 ' +
+        'G4/1 G4/1 F4/1 F4/1 E4/1 E4/1 D4/2 G4/1 G4/1 F4/1 F4/1 E4/1 E4/1 D4/2 ' +
+        'C4/1 C4/1 G4/1 G4/1 A4/1 A4/1 G4/2 F4/1 F4/1 E4/1 E4/1 D4/1 D4/1 C4/2',
+      chords: 'C/2 C/2 F/2 C/2 F/2 C/2 G/2 C/2 C/2 F/2 C/2 G/2 C/2 F/2 C/2 G/2 C/2 C/2 F/2 C/2 F/2 C/2 G/2 C/2' },
+    { id: 'nachtmusik', name: 'Eine kleine Nachtmusik', composer: 'Mozart', feel: 'lively',
+      melody: 'G4/1 r/0.5 D4/0.5 G4/1 r/0.5 D4/0.5 G4/0.5 D4/0.5 G4/0.5 B4/0.5 D5/2 ' +
+        'C5/1 r/0.5 A4/0.5 C5/1 r/0.5 A4/0.5 C5/0.5 A4/0.5 F#4/0.5 A4/0.5 D4/2 ' +
+        'G4/1 r/0.5 D4/0.5 G4/1 r/0.5 D4/0.5 G4/0.5 D4/0.5 G4/0.5 B4/0.5 D5/2 ' +
+        'C5/1 r/0.5 A4/0.5 C5/1 r/0.5 A4/0.5 C5/0.5 A4/0.5 F#4/0.5 A4/0.5 G4/2',
+      chords: 'G/4 G/4 D/4 D/4 G/4 G/4 D/4 D/2 G/2' }
+  ];
+  // which feels suit which tempo, in the order to rotate through (the lively list borrows two cheerful moderate tunes)
+  var FEEL_LISTS = { slow: ['canon', 'going-home', 'swan-lake'], moderate: ['ode-to-joy', 'surprise', 'twinkle'],
+    lively: ['nachtmusik', 'twinkle', 'ode-to-joy'] };
+  var NOTE_INDEX = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function noteFreq(name) {
+    var m = /^([A-G])(#|b)?(\d)$/.exec(name);
+    if (!m) { return 0; }
+    var midi = 12 * (Number(m[3]) + 1) + NOTE_INDEX[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  function midiFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  function tokens(s) {
+    var out = [], parts = s.split(/\s+/);
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) { continue; }
+      var kv = parts[i].split('/');
+      out.push({ what: kv[0], beats: Number(kv[1]) });
+    }
+    return out;
+  }
+  function sum(list) { var t = 0; for (var i = 0; i < list.length; i++) { t += list[i].beats; } return t; }
+  // Turn a piece into a list of beats, each with the notes that start in it: { o: offset in beats, f, d: beats, v, type }
+  function build(piece) {
+    if (piece.beats) { return piece.beats; }
+    var mel = tokens(piece.melody), ch = tokens(piece.chords), len = Math.round(sum(mel)), beats = [], i, t;
+    for (i = 0; i < len; i++) { beats.push([]); }
+    function put(at, ev) { var b = Math.floor(at + 1e-6); if (b < len) { ev.o = at - b; beats[b].push(ev); } }
+    for (i = 0, t = 0; i < mel.length; t += mel[i].beats, i++) {
+      if (mel[i].what !== 'r') { put(t, { f: noteFreq(mel[i].what), d: mel[i].beats, v: 0.11, type: 'triangle' }); }
+    }
+    for (i = 0, t = 0; i < ch.length; t += ch[i].beats, i++) {
+      var m = /^([A-G])(#|b)?(m?)$/.exec(ch[i].what);
+      if (!m) { continue; }
+      var root = 48 + NOTE_INDEX[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); // octave below middle C
+      if (root > 54) { root -= 12; }
+      var third = root + (m[3] ? 3 : 4), fifth = root + 7;
+      for (var k = 0; k < ch[i].beats; k++) {
+        if (k === 0) {
+          put(t, { f: midiFreq(root), d: Math.min(ch[i].beats, 2), v: 0.16, type: 'sine' });
+          if (piece.feel === 'slow') {
+            put(t, { f: midiFreq(third + 12), d: ch[i].beats, v: 0.035, type: 'sine' });
+            put(t, { f: midiFreq(fifth + 12), d: ch[i].beats, v: 0.035, type: 'sine' });
+          }
+        } else if (piece.feel === 'slow') {
+          put(t + k, { f: midiFreq(k % 2 ? fifth + 12 : third + 12), d: 0.9, v: 0.03, type: 'sine' }); // gentle pulse on each count
+        } else {
+          var short = piece.feel === 'lively' ? 0.35 : 0.6;
+          put(t + k, { f: midiFreq(third + 12), d: short, v: 0.045, type: 'sine' }); // "oom-pah": chord on the other counts
+          put(t + k, { f: midiFreq(fifth + 12), d: short, v: 0.045, type: 'sine' });
+        }
+      }
+    }
+    piece.beats = beats;
+    return beats;
+  }
+  function pieceById(id) { for (var i = 0; i < PIECES.length; i++) { if (PIECES[i].id === id) { return PIECES[i]; } } return null; }
+  function feelFor(bpm) { return bpm <= 66 ? 'slow' : bpm <= 90 ? 'moderate' : 'lively'; }
+  var piece = null;
+  // Pick a piece for an exercise at this tempo. turn: a number that changes from exercise to exercise, so a session
+  // moves through different pieces.
+  function choosePiece(bpm, turn) {
+    var list = FEEL_LISTS[feelFor(bpm)];
+    piece = pieceById(list[((turn || 0) % list.length + list.length) % list.length]);
+    return piece ? piece.name + ' (' + piece.composer + ')' : '';
+  }
+  // musicBeat: which beat of the piece to play (from 0, restarting on each side), or -1 in the lead-in and the turn
+  // round, where only a soft pulse plays so he can feel the speed before count 1.
+  function playPiece(musicBeat, now, beat, index) {
+    var beats = build(piece);
+    if (musicBeat < 0) {
+      var first = beats[0], bass = null;
+      for (var j = 0; j < first.length; j++) { if (first[j].type === 'sine' && first[j].o === 0) { bass = first[j]; break; } }
+      if (bass) { note(bass.f * 2, now, beat * 0.8, index % 4 === 0 ? 0.08 : 0.05, 'sine'); }
+      return;
+    }
+    var evs = beats[musicBeat % beats.length];
+    for (var i = 0; i < evs.length; i++) {
+      var e = evs[i];
+      note(e.f, now + e.o * beat, Math.max(0.15, e.d * beat * 0.95), e.v, e.type);
     }
   }
 
@@ -147,6 +271,9 @@ var BalletAudio = (function () {
   return {
     resume: resume,
     count: count,
+    choosePiece: choosePiece,
+    pieces: PIECES,
+    pieceBeats: function (id) { var p = pieceById(id); return p ? build(p) : null; },
     chime: chime,
     setMode: function (m) { mode = m; },
     setVoice: function (on) { voiceOn = !!on; if (!voiceOn && speech) { try { speech.cancel(); } catch (e) { /* ignore */ } } },

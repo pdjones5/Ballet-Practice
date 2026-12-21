@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.15';
+  var VERSION = '0.6.16';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -554,6 +554,7 @@
       ui.check = add(info, h('div', 'checkpoint', ''));
       for (var c = 0; c < skill.cues.length && c < 2; c++) { add(info, h('div', 'cue', '• ' + skill.cues[c])); }
       if (skill.teacherNote) { add(info, h('div', 'note', skill.teacherNote)); }
+      ui.music = add(info, h('div', 'music', ''));
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
       add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : 'OK: pause  ·  Back: menu'));
@@ -568,6 +569,10 @@
 
     var phaseIdx = 0, phaseStartActive = activeMs(), lastBeat = -1, beatTotal = 0;
     var beatMs = 60000 / bpm;
+    // a different classical piece for each exercise, chosen to suit its tempo (Dec 21; audio.js)
+    S.musicTurn = (S.musicTurn || 0) + 1;
+    var pieceName = A.choosePiece(bpm, S.musicTurn);
+    if (ui.music) { ui.music.textContent = pieceName ? 'Music: ' + pieceName : ''; }
 
     function done() {
       stopLoop();
@@ -611,7 +616,7 @@
         // spoken count: 5 6 7 8 in the lead-in, then counts in eights; nothing while turning round
         var spoken = ph.kind === 'lead' ? String(5 + beat) : ph.kind === 'turn' ? '' :
           String(((ph.section ? beat : beat % counts) % 8) + 1);
-        A.count(beatTotal++, bpm, spoken);
+        A.count(beatTotal++, bpm, spoken, ph.kind === 'move' ? beat : -1);
       }
 
       var sideText = ph.side === 'right' ? 'Right side' : ph.side === 'left' ? 'Left side' : '';
@@ -688,6 +693,7 @@
       add(info, h('div', 'what', 'Free dance'));
       add(info, h('p', 'safety', 'Your turn to dance however the music makes you feel. Use your space, and enjoy it.'));
       ui.count = add(info, h('div', 'countbig', ''));
+      ui.music = add(info, h('div', 'music', ''));
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
       add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : 'OK: pause  ·  Back: menu'));
@@ -697,6 +703,9 @@
       return false;
     });
     var start = activeMs(), lastBeat = -1, total = 0;
+    S.musicTurn = (S.musicTurn || 0) + 1;
+    var pieceName = A.choosePiece(bpm, S.musicTurn);
+    if (ui.music) { ui.music.textContent = pieceName ? 'Music: ' + pieceName : ''; }
     function finishFree() { stopLoop(); nextPart(); }
     function frame() {
       rafId = requestAnimationFrame(frame);
@@ -705,7 +714,7 @@
       var t = activeMs() - start;
       if (t >= ms) { finishFree(); return; }
       var beatF = t / (60000 / bpm), beat = Math.floor(beatF);
-      if (beat !== lastBeat) { lastBeat = beat; A.count(total++, bpm); }
+      if (beat !== lastBeat) { lastBeat = beat; A.count(total, bpm, undefined, total); total++; }
       ui.count.textContent = clock(ms - t);
       F.draw(ui.canvas.getContext('2d'), 860, 860, F.poseAt(fig, beatF % fig.counts, false));
       sessionBar('Free dance');
