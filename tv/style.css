@@ -123,3 +123,7 @@ html.touch #backbtn, html.touch #homebtn { display: inline-block; }
 .reporttext { width: 1700px; height: 520px; font: 26px/1.4 Menlo, Consolas, monospace; background: #1e1b26; color: #f2eef7;
   border: 2px solid #3b3648; border-radius: 16px; padding: 20px; box-sizing: border-box; margin-bottom: 20px; }
 .row .btn { margin-right: 20px; }
+
+.steps { font-size: 34px; padding-left: 1.4em; margin: 8px 0 16px; }
+.steps li { margin: 8px 0; }
+.cols3 .steps { font-size: 28px; }

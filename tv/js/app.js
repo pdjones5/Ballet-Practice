@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.16';
+  var VERSION = '0.6.17';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -447,7 +447,8 @@
     }
     if (part.type === 'note') { runNote(part); }
     else if (part.type === 'freeDance') { runFreeDance(part); }
-    else if (part.type === 'exercise' && (L.byId(C.skills, part.skill).safety || []).length) {
+    else if (part.type === 'exercise' && ((L.byId(C.skills, part.skill).safety || []).length ||
+        (L.byId(C.skills, part.skill).steps || []).length)) {
       runSafety(part, function () { runMovement(part); });
     }
     else { runMovement(part); }
@@ -488,14 +489,21 @@
     ctx.fillText('this step yet', canvas.width / 2, canvas.height / 2 + size / 30);
   }
 
-  // --- safety lines from the skill, before the exercise (Dec 18) ---
+  // --- how to do it (steps, Dec 21) and safety lines from the skill, before the exercise (Dec 18) ---
   function runSafety(part, then) {
     var skill = L.byId(C.skills, part.skill);
+    var steps = skill.steps || [], safety = skill.safety || [];
     show('safetynote', function (root) {
       add(root, h('h1', null, 'Before ' + skill.name));
+      if (steps.length) {
+        add(root, h('h2', null, 'How to do it'));
+        var ol = add(root, h('ol', 'steps'));
+        for (var s = 0; s < steps.length; s++) { add(ol, h('li', null, steps[s])); }
+      }
+      if (safety.length && steps.length) { add(root, h('h2', null, 'Take care')); }
       var ul = add(root, h('ul', 'checklist'));
       ul.style.columns = '1';
-      for (var i = 0; i < skill.safety.length; i++) { add(ul, h('li', 'safety', skill.safety[i])); }
+      for (var i = 0; i < safety.length; i++) { add(ul, h('li', 'safety', safety[i])); }
       add(root, h('p', 'sub', 'A grown-up can read this with you. If anything hurts, stop.'));
       add(root, btn('Carry on', then, 'primary'));
     }, function () { pauseMenu(nextPart); }); // Skip this part skips the exercise too
@@ -866,6 +874,11 @@
         for (var sf = 0; sf < skill.safety.length; sf++) { add(ulS, h('li', null, skill.safety[sf])); }
       }
       var c2 = add(cols, h('div'));
+      if (skill.steps && skill.steps.length) {
+        add(c2, h('h2', null, 'How to do it'));
+        var olS = add(c2, h('ol', 'steps'));
+        for (var st = 0; st < skill.steps.length; st++) { add(olS, h('li', null, skill.steps[st])); }
+      }
       add(c2, h('h2', null, 'Cues'));
       var ul = add(c2, h('ul'));
       for (var i = 0; i < skill.cues.length; i++) { add(ul, h('li', null, skill.cues[i])); }
