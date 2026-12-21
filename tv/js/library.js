@@ -75,6 +75,11 @@ var BalletLib = (function () {
       beats *= (part.reps || 1);
     }
     var secs = beats * 60 / bpm;
+    // a held exercise (stretch, plank): skill.hold = { seconds, times, restSeconds } from the sources (Dec 21)
+    if (skill && skill.hold && skill.hold.seconds > 0) {
+      var hold = skill.hold, times = hold.times || 1, rest = hold.restSeconds || 0;
+      secs = LEAD_IN + sides * (times * hold.seconds + (times - 1) * rest) + (sides === 2 ? TURN_COUNTS : 0);
+    }
     if (part.type === 'exercise' && skill && skill.selfChecks && skill.selfChecks.length) { secs += SELF_CHECK_SECONDS; }
     return secs;
   }
