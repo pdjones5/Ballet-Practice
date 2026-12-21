@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.18';
+  var VERSION = '0.6.19';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -1239,7 +1239,10 @@
   // ================= start =================
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && S && !S.ended) { pause(); }
+    if (!document.hidden) { checkForNewerVersion(); } // the TV keeps the page open for days: look again when it's back
   });
+  // and every 15 minutes while it sits open (it never reloads in the middle of a session)
+  setInterval(function () { checkForNewerVersion(); }, 15 * 60 * 1000);
   if (window.tizen && tizen.power) { try { tizen.power.request('SCREEN', 'SCREEN_NORMAL'); } catch (e) { /* ignore */ } }
   if (window.webapis && webapis.appcommon && webapis.appcommon.setScreenSaver) {
     try { webapis.appcommon.setScreenSaver(webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF); } catch (e) { /* ignore */ }
@@ -1259,8 +1262,10 @@
       if (x.readyState !== 4 || x.status !== 200) { return; }
       var live = (x.responseText || '').replace(/\s+/g, '');
       if (!/^\d+\.\d+\.\d+$/.test(live) || live === VERSION) { return; }
+      if (S && !S.ended) { return; } // never in the middle of a session (a later check tries again)
+      var m = document.getElementById('main');
+      if (m && m.getAttribute('data-screen') !== 'home') { return; } // only from the home screen
       try { if (sessionStorage.getItem('bp_reloadedFor') === live) { return; } sessionStorage.setItem('bp_reloadedFor', live); } catch (e) { if (tried) { return; } }
-      if (S && !S.ended) { return; } // never in the middle of a session
       var q = location.search.replace(/([?&])r=\d+&?/, '$1').replace(/[?&]$/, '');
       location.replace(location.pathname + (q ? q + '&' : '?') + 'r=' + new Date().getTime());
     };
