@@ -59,6 +59,8 @@ var BalletLib = (function () {
     return out;
   }
 
+  var OWN_PACE_SECONDS = 180;
+
   function partSeconds(part, content) {
     if (part.type === 'note') { return 10; }
     if (part.type === 'freeDance') { return part.seconds || content.freeDance.seconds; }
@@ -75,6 +77,10 @@ var BalletLib = (function () {
       beats *= (part.reps || 1);
     }
     var secs = beats * 60 / bpm;
+    // own pace (no tempo, no hold): a planning estimate only; part.seconds if the routine gives one, else 3 minutes
+    if (skill && !skill.tempo && !(skill.hold && skill.hold.seconds > 0) && !(part.sections && part.sections.length)) {
+      secs = part.seconds || OWN_PACE_SECONDS;
+    }
     // a held exercise (stretch, plank): skill.hold = { seconds, times, restSeconds } from the sources (Dec 21)
     if (skill && skill.hold && skill.hold.seconds > 0) {
       var hold = skill.hold, times = hold.times || 1, rest = hold.restSeconds || 0;

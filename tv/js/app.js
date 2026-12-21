@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.17';
+  var VERSION = '0.6.18';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -550,6 +550,9 @@
         }
       }
     }
+    // No tempo and no hold (e.g. a sourced warm-up with no counts, Dec 21): he goes at his own pace and carries on
+    // when ready. The screen shows the time so far; nothing is counted or timed for him.
+    var ownPace = !skill.tempo && !hold && !(part.sections && part.sections.length);
     var exNumber = 0, exTotal = 0;
     for (var i = 0; i < S.parts.length; i++) {
       if (S.parts[i].type === 'exercise') { exTotal++; if (i <= S.idx) { exNumber++; } }
@@ -578,11 +581,13 @@
       ui.check = add(info, h('div', 'checkpoint', ''));
       for (var c = 0; c < skill.cues.length && c < 2; c++) { add(info, h('div', 'cue', '• ' + skill.cues[c])); }
       if (skill.teacherNote) { add(info, h('div', 'note', skill.teacherNote)); }
+      if (ownPace) { add(info, btn('I’m ready to carry on', function () { done(); }, 'primary')); }
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
-      add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : 'OK: pause  ·  Back: menu'));
+      add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : ownPace ? 'OK: carry on  ·  Back: menu' : 'OK: pause  ·  Back: menu'));
       ui.paused = add(root, h('div', 'paused', ''));
     }, function () { pauseMenu(done); }, function (k) {
+      if (ownPace && k === 'ok' && !S.pauseStart) { done(); return true; }
       if (k === 'ok' || k === 'playpause') {
         if (S.pauseStart) { resume(); } else { pause(); }
         return true;
@@ -617,6 +622,14 @@
         S.idx = r - 1;
         toast('That’s our time for today. Let’s finish properly.');
         nextPart();
+        return;
+      }
+      if (ownPace) {
+        var t = clock(activeMs() - phaseStartActive);
+        if (ui.count.textContent !== t) { ui.count.textContent = t; }
+        ui.phase.textContent = 'At your own pace';
+        drawFigure(ui.canvas, 860, figPose(fig, 0, false));
+        sessionBar('Exercise ' + exNumber + ' of ' + exTotal);
         return;
       }
       var ph = phases[phaseIdx];

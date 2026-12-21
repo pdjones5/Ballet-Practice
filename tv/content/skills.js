@@ -2198,143 +2198,309 @@ window.BALLET_CONTENT = {
     },
     {
       "id": "ph-s1",
-      "placeholder": true,
+      "placeholder": false,
       "slot": "Plank (core strength)",
-      "name": "Placeholder S1",
+      "name": "Plank",
       "level": "conditioning",
       "category": "conditioning",
       "status": "draft",
       "lockedUntilSetup": false,
       "prerequisites": [],
-      "cues": [
-        "Placeholder cue 1 for S1. Real cues come from verified sources.",
-        "Placeholder cue 2 for S1."
+      "steps": [
+        "Starting position: lie on your front.",
+        "Put your forearms on the floor with your elbows under your shoulders.",
+        "Tuck your toes under.",
+        "Lift your body so it makes one straight line from your head to your heels.",
+        "Pull your tummy in and keep your hips level, not sagging or poking up.",
+        "Keep breathing steadily while you hold.",
+        "Coming out: lower your knees to the floor, then lie down and rest."
       ],
-      "commonMistakes": [],
+      "cues": [
+        "Forearms on the floor, elbows under your shoulders.",
+        "Make one straight line from your head to your heels.",
+        "Pull your tummy in; don't let your hips sag or poke up.",
+        "Keep breathing steadily."
+      ],
+      "commonMistakes": [
+        "Hips sagging towards the floor.",
+        "Bottom poking up in the air.",
+        "Holding your breath."
+      ],
       "bodyCheckpoints": [],
-      "selfChecks": [],
-      "tempo": {
-        "bpm": 60,
-        "counts": 8,
-        "note": "placeholder: hold times only from sources"
-      },
-      "figure": "ph-still",
+      "selfChecks": [
+        "Was my body in one straight line?",
+        "Did I keep breathing?",
+        "Did my back feel comfortable?"
+      ],
+      "safety": [
+        "Do this after the warm-up.",
+        "If your back hurts or your hips start to sag, rest your knees on the floor or stop.",
+        "App rule (parent): never forced, no bouncing, no pressing on the knees, stop if it hurts."
+      ],
+      "figure": null,
       "demoRef": null,
       "readinessCriteria": [],
       "checks": [],
-      "sources": []
+      "sources": [],
+      "_note": "Kept draft on merge (Dec 21): no accepted sources, and the two-source rule applies until a grown-up decides otherwise. Parent-set, not from an accepted source. Hold: 30 s, progressing to 60 s (parent decision). The 10-second step and the 'only with good form' rule are my assumptions; change freely. The position cues are standard plank cues, not taken from an accepted source. tempo is only the '5 6 7 8' lead-in. Steps are parent-set (you asked for reasonable assumptions here), not from accepted sources. Under the strict rule they would all read 'Your teacher will show you this part.'",
+      "_parentSet": true,
+      "tempo": {
+        "bpm": 60,
+        "counts": 8
+      },
+      "hold": {
+        "seconds": 30,
+        "times": 1
+      },
+      "holdProgression": {
+        "startSeconds": 30,
+        "maxSeconds": 60,
+        "stepSeconds": 10,
+        "rule": "Go up one step only when he holds the current time with a straight line and steady breathing."
+      }
     },
     {
       "id": "ph-s2",
-      "placeholder": true,
+      "placeholder": false,
       "slot": "Butterfly stretch (hips)",
-      "name": "Placeholder S2",
+      "name": "Butterfly stretch",
       "level": "conditioning",
       "category": "conditioning",
       "status": "draft",
       "lockedUntilSetup": false,
       "prerequisites": [],
-      "cues": [
-        "Placeholder cue 1 for S2. Real cues come from verified sources.",
-        "Placeholder cue 2 for S2."
+      "steps": [
+        "Only do this when you're already warm, after practice or after the warm-up.",
+        "Starting position: Your teacher will show you this part.",
+        "Moving into the stretch: Your teacher will show you this part.",
+        "Stay still and hold the stretch for 30 seconds.",
+        "Feel a mild stretch, never pain.",
+        "Coming out and resting: Your teacher will show you this part."
       ],
-      "commonMistakes": [],
+      "cues": [
+        "Ease into the stretch slowly and stay still.",
+        "Stretch only to a mild pull, never to pain."
+      ],
+      "commonMistakes": [
+        "Stretching before you're warm.",
+        "Pushing until it hurts."
+      ],
       "bodyCheckpoints": [],
-      "selfChecks": [],
+      "selfChecks": [
+        "Was I warm before I started?",
+        "Did it feel like a mild pull, not pain?",
+        "Did I stay still rather than bounce?"
+      ],
+      "safety": [
+        "Only stretch when you're already warm: after practice, or after the warm-up.",
+        "Stop straight away if anything feels sharp or painful.",
+        "App rule (parent): never forced, no bouncing, no pressing on the knees, stop if it hurts.",
+        "Don't press your knees down with your hands or elbows."
+      ],
       "tempo": {
         "bpm": 60,
-        "counts": 8,
-        "note": "placeholder: hold times only from sources"
+        "counts": 8
       },
-      "figure": "ph-still",
+      "hold": {
+        "seconds": 30,
+        "times": 3
+      },
+      "figure": null,
       "demoRef": null,
       "readinessCriteria": [],
       "checks": [],
-      "sources": []
+      "sources": [
+        {
+          "name": "IADMS Resource Paper: Stretching for Dancers (Critchfield, 2011)",
+          "accepted": true,
+          "ref": "pp. 2–6: static stretch; when to stretch; how much to stretch; summary. Copy read at https://www.tanzvereinigung-schweiz.ch/assets/cache/media/PDF/Stretching_Brenda%20Critchfield.pdf"
+        },
+        {
+          "name": "IADMS Resource Paper: The Importance of a Good Warm-Up (Kozai & Surgenor, IADMS Dance Educators' Committee, 2017)",
+          "accepted": true,
+          "ref": "Sections: warm-up structure; role of stretching in a warm-up; how long effects last. https://iadms.org/media/5788/iadms-resource-paper-the-importance-of-a-good-warm-up.pdf"
+        }
+      ],
+      "_note": "Draft. No accepted source describes how to do this exercise (body position, what to feel), so there are no exercise-specific cues; the cues are the IADMS general stretching rules only. Needs his teacher (or another accepted source) to describe the position before it can go live. Hold 30 s, 3 times, is from Stretching for Dancers alone ('remain in that position for 30 seconds', 'repeated three to four times'; summary: 'three to five bouts of 30 seconds'); 3 is the lowest number all its statements share. No rest time is given in either paper, so restSeconds is left out. Neither paper gives different holds for children. tempo here is only the app's '5 6 7 8' lead-in, not a technique claim. Steps: 1 (stretch only when warm) agrees across both IADMS papers and Cecchetti p. 33; 4 (hold still) agrees across both IADMS papers' description of static stretching, with the 30 s from Stretching for Dancers; 5 (mild stretch, not pain) is Stretching for Dancers, with the warm-up paper agreeing that stretching is slow and controlled and pain must be noticed. Steps 2, 3 and 6 (starting position, moving in, coming out and resting) are not covered by any accepted source, so they say 'Your teacher will show you this part.'"
     },
     {
       "id": "ph-s3",
-      "placeholder": true,
+      "placeholder": false,
       "slot": "Frog stretch (hips)",
-      "name": "Placeholder S3",
+      "name": "Frog stretch",
       "level": "conditioning",
       "category": "conditioning",
       "status": "draft",
       "lockedUntilSetup": false,
       "prerequisites": [],
-      "cues": [
-        "Placeholder cue 1 for S3. Real cues come from verified sources.",
-        "Placeholder cue 2 for S3."
+      "steps": [
+        "Only do this when you're already warm, after practice or after the warm-up.",
+        "Starting position: Your teacher will show you this part.",
+        "Moving into the stretch: Your teacher will show you this part.",
+        "Stay still and hold the stretch for 30 seconds.",
+        "Feel a mild stretch, never pain.",
+        "Coming out and resting: Your teacher will show you this part."
       ],
-      "commonMistakes": [],
+      "cues": [
+        "Ease into the stretch slowly and stay still.",
+        "Stretch only to a mild pull, never to pain."
+      ],
+      "commonMistakes": [
+        "Stretching before you're warm.",
+        "Pushing until it hurts."
+      ],
       "bodyCheckpoints": [],
-      "selfChecks": [],
+      "selfChecks": [
+        "Was I warm before I started?",
+        "Did it feel like a mild pull, not pain?",
+        "Did I stay still rather than bounce?"
+      ],
+      "safety": [
+        "Only stretch when you're already warm: after practice, or after the warm-up.",
+        "Stop straight away if anything feels sharp or painful.",
+        "App rule (parent): never forced, no bouncing, no pressing on the knees, stop if it hurts.",
+        "Don't press your knees towards the floor."
+      ],
       "tempo": {
         "bpm": 60,
-        "counts": 8,
-        "note": "placeholder: hold times only from sources"
+        "counts": 8
       },
-      "figure": "ph-still",
+      "hold": {
+        "seconds": 30,
+        "times": 3
+      },
+      "figure": null,
       "demoRef": null,
       "readinessCriteria": [],
       "checks": [],
-      "sources": []
+      "sources": [
+        {
+          "name": "IADMS Resource Paper: Stretching for Dancers (Critchfield, 2011)",
+          "accepted": true,
+          "ref": "pp. 2–6: static stretch; when to stretch; how much to stretch; summary. Copy read at https://www.tanzvereinigung-schweiz.ch/assets/cache/media/PDF/Stretching_Brenda%20Critchfield.pdf"
+        },
+        {
+          "name": "IADMS Resource Paper: The Importance of a Good Warm-Up (Kozai & Surgenor, IADMS Dance Educators' Committee, 2017)",
+          "accepted": true,
+          "ref": "Sections: warm-up structure; role of stretching in a warm-up; how long effects last. https://iadms.org/media/5788/iadms-resource-paper-the-importance-of-a-good-warm-up.pdf"
+        }
+      ],
+      "_note": "Draft, and keep it draft until his teacher says which frog she means. No accepted source describes how to do this exercise (body position, what to feel), so there are no exercise-specific cues; the cues are the IADMS general stretching rules only. Needs his teacher (or another accepted source) to describe the position before it can go live. Safety flag (not an accepted source): a dance-teacher column says the frog lying on the stomach can injure the knees and suggests the version lying on the back. The warm-up paper also warns against over-stretching the hip adductors, especially in hypermobile dancers. Hold 30 s, 3 times, is from Stretching for Dancers alone ('remain in that position for 30 seconds', 'repeated three to four times'; summary: 'three to five bouts of 30 seconds'); 3 is the lowest number all its statements share. No rest time is given in either paper, so restSeconds is left out. Neither paper gives different holds for children. tempo here is only the app's '5 6 7 8' lead-in, not a technique claim. Steps: 1 (stretch only when warm) agrees across both IADMS papers and Cecchetti p. 33; 4 (hold still) agrees across both IADMS papers' description of static stretching, with the 30 s from Stretching for Dancers; 5 (mild stretch, not pain) is Stretching for Dancers, with the warm-up paper agreeing that stretching is slow and controlled and pain must be noticed. Steps 2, 3 and 6 (starting position, moving in, coming out and resting) are not covered by any accepted source, so they say 'Your teacher will show you this part.'"
     },
     {
       "id": "ph-s4",
-      "placeholder": true,
+      "placeholder": false,
       "slot": "Seated forward fold (hamstrings)",
-      "name": "Placeholder S4",
+      "name": "Seated forward fold",
       "level": "conditioning",
       "category": "conditioning",
       "status": "draft",
       "lockedUntilSetup": false,
       "prerequisites": [],
-      "cues": [
-        "Placeholder cue 1 for S4. Real cues come from verified sources.",
-        "Placeholder cue 2 for S4."
+      "steps": [
+        "Only do this when you're already warm, after practice or after the warm-up.",
+        "Starting position: Your teacher will show you this part.",
+        "Moving into the stretch: Your teacher will show you this part.",
+        "Stay still and hold the stretch for 30 seconds.",
+        "Feel a mild stretch, never pain.",
+        "Coming out and resting: Your teacher will show you this part."
       ],
-      "commonMistakes": [],
+      "cues": [
+        "Ease into the stretch slowly and stay still.",
+        "Stretch only to a mild pull, never to pain."
+      ],
+      "commonMistakes": [
+        "Stretching before you're warm.",
+        "Pushing until it hurts."
+      ],
       "bodyCheckpoints": [],
-      "selfChecks": [],
+      "selfChecks": [
+        "Was I warm before I started?",
+        "Did it feel like a mild pull, not pain?",
+        "Did I stay still rather than bounce?"
+      ],
+      "safety": [
+        "Only stretch when you're already warm: after practice, or after the warm-up.",
+        "Stop straight away if anything feels sharp or painful.",
+        "App rule (parent): never forced, no bouncing, no pressing on the knees, stop if it hurts."
+      ],
       "tempo": {
         "bpm": 60,
-        "counts": 8,
-        "note": "placeholder: hold times only from sources"
+        "counts": 8
       },
-      "figure": "ph-still",
+      "hold": {
+        "seconds": 30,
+        "times": 3
+      },
+      "figure": null,
       "demoRef": null,
       "readinessCriteria": [],
       "checks": [],
-      "sources": []
+      "sources": [
+        {
+          "name": "IADMS Resource Paper: Stretching for Dancers (Critchfield, 2011)",
+          "accepted": true,
+          "ref": "pp. 2–6: static stretch; when to stretch; how much to stretch; summary. Copy read at https://www.tanzvereinigung-schweiz.ch/assets/cache/media/PDF/Stretching_Brenda%20Critchfield.pdf"
+        },
+        {
+          "name": "IADMS Resource Paper: The Importance of a Good Warm-Up (Kozai & Surgenor, IADMS Dance Educators' Committee, 2017)",
+          "accepted": true,
+          "ref": "Sections: warm-up structure; role of stretching in a warm-up; how long effects last. https://iadms.org/media/5788/iadms-resource-paper-the-importance-of-a-good-warm-up.pdf"
+        }
+      ],
+      "_note": "Draft. No accepted source describes how to do this exercise (body position, what to feel), so there are no exercise-specific cues; the cues are the IADMS general stretching rules only. Needs his teacher (or another accepted source) to describe the position before it can go live. Stretching for Dancers warns that lying forward in second position (legs wide) for long periods compresses the hip; keep this fold with the legs together unless his teacher says otherwise. Hold 30 s, 3 times, is from Stretching for Dancers alone ('remain in that position for 30 seconds', 'repeated three to four times'; summary: 'three to five bouts of 30 seconds'); 3 is the lowest number all its statements share. No rest time is given in either paper, so restSeconds is left out. Neither paper gives different holds for children. tempo here is only the app's '5 6 7 8' lead-in, not a technique claim. Steps: 1 (stretch only when warm) agrees across both IADMS papers and Cecchetti p. 33; 4 (hold still) agrees across both IADMS papers' description of static stretching, with the 30 s from Stretching for Dancers; 5 (mild stretch, not pain) is Stretching for Dancers, with the warm-up paper agreeing that stretching is slow and controlled and pain must be noticed. Steps 2, 3 and 6 (starting position, moving in, coming out and resting) are not covered by any accepted source, so they say 'Your teacher will show you this part.'"
     },
     {
       "id": "ph-s5",
-      "placeholder": true,
+      "placeholder": false,
       "slot": "Pointing and flexing (feet and ankles)",
-      "name": "Placeholder S5",
+      "name": "Pointing and flexing",
       "level": "conditioning",
       "category": "conditioning",
       "status": "draft",
       "lockedUntilSetup": false,
       "prerequisites": [],
-      "cues": [
-        "Placeholder cue 1 for S5. Real cues come from verified sources.",
-        "Placeholder cue 2 for S5."
+      "steps": [
+        "Starting position: sit tall on the floor with your legs straight out in front.",
+        "Rest your hands on the floor beside you.",
+        "Point: stretch your ankle, then your toes.",
+        "Flex: pull your toes back, then your whole foot towards you.",
+        "Point and flex 8 times, slowly and smoothly.",
+        "Keep your knees still and your back tall.",
+        "Coming out: relax your feet and rest."
       ],
-      "commonMistakes": [],
+      "cues": [
+        "Sit tall with your legs straight out in front.",
+        "Point: stretch your ankle, then your toes.",
+        "Flex: pull your toes back, then your whole foot towards you.",
+        "Move slowly and smoothly; keep your knees still."
+      ],
+      "commonMistakes": [
+        "Curling the toes before the ankle has stretched.",
+        "Feet rolling inwards (sickling).",
+        "Slumping the back."
+      ],
       "bodyCheckpoints": [],
-      "selfChecks": [],
-      "tempo": {
-        "bpm": 60,
-        "counts": 8,
-        "note": "placeholder tempo"
-      },
-      "figure": "ph-still",
+      "selfChecks": [
+        "Did my ankles stretch before my toes?",
+        "Did my feet stay straight, not rolling in?",
+        "Did I sit tall?"
+      ],
+      "safety": [
+        "Stop if your feet or ankles cramp or hurt.",
+        "App rule (parent): never forced, no bouncing, no pressing on the knees, stop if it hurts."
+      ],
+      "figure": null,
       "demoRef": null,
       "readinessCriteria": [],
       "checks": [],
-      "sources": []
+      "sources": [],
+      "_note": "Kept draft on merge (Dec 21): no accepted sources, and the two-source rule applies until a grown-up decides otherwise. Parent-approved assumption, not from an accepted source. Both feet together: point for 2 counts, flex for 2 counts, 8 times (reps 8). It's continuous movement, so it fits the warm-up's joint-mobilising section (IADMS warm-up paper), but neither IADMS paper names it. Vaganova and Cecchetti describe the pointed foot only inside barre exercises. Steps are parent-set (you asked for reasonable assumptions here), not from accepted sources. Under the strict rule they would all read 'Your teacher will show you this part.'",
+      "_parentSet": true,
+      "tempo": {
+        "bpm": 60,
+        "counts": 4
+      }
     },
     {
       "id": "ph-combo",
@@ -2375,31 +2541,66 @@ window.BALLET_CONTENT = {
     },
     {
       "id": "ph-warmup",
-      "placeholder": true,
-      "slot": "Warm-up",
-      "name": "Placeholder WARMUP",
-      "level": "warmup",
+      "placeholder": false,
+      "slot": "A short warm-up before the stretches (and before barre)",
+      "name": "Warm-up",
+      "level": "conditioning",
       "category": "warmup",
       "status": "draft",
       "lockedUntilSetup": false,
       "prerequisites": [],
-      "cues": [
-        "Placeholder cue 1 for WARMUP. Real cues come from verified sources.",
-        "Placeholder cue 2 for WARMUP."
+      "steps": [
+        "Your teacher will show you this part.",
+        "Move your joints and muscles through their whole range, slowly and smoothly.",
+        "Keep moving the whole time; don't stop to hold a stretch.",
+        "Keep going until your body feels warm.",
+        "If you're going on to the barre, start with pliés."
       ],
-      "commonMistakes": [],
+      "cues": [
+        "Move slowly and smoothly, without holding.",
+        "Keep going until you feel warm."
+      ],
+      "commonMistakes": [
+        "Using held stretches as the warm-up.",
+        "Rushing the movements while muscles are still cold."
+      ],
       "bodyCheckpoints": [],
-      "selfChecks": [],
-      "tempo": {
-        "bpm": 80,
-        "counts": 8,
-        "note": "placeholder tempo"
-      },
-      "figure": "ph-sway",
+      "selfChecks": [
+        "Do I feel warm and a little out of breath?",
+        "Did I keep moving instead of holding stretches?"
+      ],
+      "safety": [
+        "Held stretches are not part of the warm-up.",
+        "Start your practice or stretches straight after the warm-up, before you cool down again.",
+        "App rule (parent): never forced, no bouncing, no pressing on the knees, stop if it hurts."
+      ],
+      "figure": null,
       "demoRef": null,
       "readinessCriteria": [],
       "checks": [],
-      "sources": []
+      "sources": [
+        {
+          "name": "IADMS Resource Paper: The Importance of a Good Warm-Up (Kozai & Surgenor, IADMS Dance Educators' Committee, 2017)",
+          "accepted": true,
+          "ref": "Sections: warm-up structure; role of stretching in a warm-up; how long effects last. https://iadms.org/media/5788/iadms-resource-paper-the-importance-of-a-good-warm-up.pdf"
+        },
+        {
+          "name": "IADMS Resource Paper: Stretching for Dancers (Critchfield, 2011)",
+          "accepted": true,
+          "ref": "pp. 2–6: static stretch; when to stretch; how much to stretch; summary. Copy read at https://www.tanzvereinigung-schweiz.ch/assets/cache/media/PDF/Stretching_Brenda%20Critchfield.pdf"
+        },
+        {
+          "name": "Beaumont & Idzikowski, A Manual of the Theory and Practice of Classical Theatrical Dancing (Cecchetti Method)",
+          "accepted": true,
+          "ref": "p. 33, Exercises at the Bar (value of): barre exercises 'render the joints and muscles soft and pliable'; doing grands battements without first doing pliés leaves the muscles 'stiff and hard', so the sudden stretch could cause a strain. https://archive.org/details/manualoftheorypr0000beau"
+        },
+        {
+          "name": "Agrippina Vaganova, Basic Principles of Classical Ballet (Dover, 1969)",
+          "accepted": true,
+          "ref": "Introductory: Construction of the lesson (barre begins with pliés, starting in 1st position). https://archive.org/details/basicprincipleso0000vaga"
+        }
+      ],
+      "_note": "Draft: the warm-up content comes from the IADMS warm-up paper (pulse-raising, then joint mobilising, then dynamic stretching; held stretches over 15 s don't belong in a warm-up). Stretching for Dancers agrees only on the general point that pre-class time is not for flexibility work, so the structure has one detailed source. The paper says a thorough warm-up takes about 15–20 minutes, depending on whether the dancer has already been active, the temperature and space; it doesn't give a shorter version, so no duration, tempo or reps are set. No guidance specific to children. Cecchetti (p. 33) supports the order: prepare the muscles before big movements, and start the barre with pliés, which make the joints and muscles soft and pliable. He doesn't describe a separate warm-up before the barre. Steps: step 1 (how to start: the pulse-raiser, e.g. brisk walking or light jogging) is from the IADMS warm-up paper only, so it says 'Your teacher will show you this part.' Steps 2–3 (dynamic, not held) agree across both IADMS papers; step 4 (be warm first) agrees across both IADMS papers and Cecchetti p. 33; step 5 (pliés first) agrees across Vaganova and Cecchetti. No tempo or reps are given by any source, so tempo is left out."
     },
     {
       "id": "ph-greeting",
@@ -2473,38 +2674,33 @@ window.BALLET_CONTENT = {
         {
           "type": "exercise",
           "skill": "ph-warmup",
-          "side": "both",
-          "reps": 20
+          "side": "both"
         },
         {
           "type": "exercise",
           "skill": "ph-s1",
-          "side": "both",
-          "reps": 4
-        },
-        {
-          "type": "exercise",
-          "skill": "ph-s2",
-          "side": "both",
-          "reps": 8
-        },
-        {
-          "type": "exercise",
-          "skill": "ph-s3",
-          "side": "both",
-          "reps": 8
-        },
-        {
-          "type": "exercise",
-          "skill": "ph-s4",
-          "side": "both",
-          "reps": 8
+          "side": "both"
         },
         {
           "type": "exercise",
           "skill": "ph-s5",
-          "side": "right-left",
-          "reps": 6
+          "side": "both",
+          "reps": 8
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s2",
+          "side": "both"
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s3",
+          "side": "both"
+        },
+        {
+          "type": "exercise",
+          "skill": "ph-s4",
+          "side": "both"
         }
       ]
     },
@@ -2980,5 +3176,9 @@ window.BALLET_CONTENT = {
     "batch2": {
       "_readme": "Batch 2, Vaganova-first. Rond de jambe à terre is live (Vaganova + Cecchetti); all other skills are 'draft' until a second accepted source is added (more sources are being found). 'checks' measure ids that don't exist yet should be implemented or treated as cue-only; never block a skill on a missing measure. Run node tools/check-content.js afterwards."
     }
+  },
+  "batch3": {
+    "_readme": "Daily strength and stretch. Live with parent-set content (_parentSet true, no accepted source): Plank, Pointing and flexing. Draft: Warm-up, Butterfly, Frog, Seated forward fold (IADMS gives hold time and safety rules but not how to do each one). Routine: warm-up (or normal practice) first; held stretches only when warm, never before practice.",
+    "routineNote": "Order follows IADMS: warm first; held stretches after practice or at the end of the day, not before class."
   }
 };
