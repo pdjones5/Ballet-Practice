@@ -61,12 +61,16 @@ var BalletLib = (function () {
 
   var OWN_PACE_SECONDS = 180;
 
-  function partSeconds(part, content) {
+  // speed: the parent's Practice speed (1 normal, 0.75 slower, 0.5 very slow; Dec 21). It slows the counts, the
+  // music and the figure together, so counted exercises take longer; holds and own-pace parts don't change.
+  function practiceBpm(bpm, speed) { return bpm * (speed > 0 && speed <= 1 ? speed : 1); }
+
+  function partSeconds(part, content, speed) {
     if (part.type === 'note') { return 10; }
     if (part.type === 'freeDance') { return part.seconds || content.freeDance.seconds; }
     var skill = part.skill ? byId(content.skills, part.skill) : null;
     var tempo = (skill && skill.tempo) || {};
-    var bpm = part.bpm || tempo.bpm || 72;
+    var bpm = practiceBpm(part.bpm || tempo.bpm || 72, speed);
     var counts = tempo.counts || 8;
     var sides = sidesOf(part);
     var beats = LEAD_IN + counts * (part.reps || 1) * sides + (sides === 2 ? TURN_COUNTS : 0);
@@ -105,7 +109,7 @@ var BalletLib = (function () {
         if (p.type === 'exercise') { out.exerciseCount++; }
       }
       out.parts.push(p);
-      out.seconds += partSeconds(p, content);
+      out.seconds += partSeconds(p, content, opts.speed);
     }
     out.available = out.exerciseCount > 0;
     if (!out.available) {
@@ -204,6 +208,7 @@ var BalletLib = (function () {
     sectionSteps: sectionSteps,
     planRoutine: planRoutine,
     sidesOf: sidesOf,
+    practiceBpm: practiceBpm,
     LEAD_IN: LEAD_IN,
     TURN_COUNTS: TURN_COUNTS
   };

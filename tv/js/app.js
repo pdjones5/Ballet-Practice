@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.19';
+  var VERSION = '0.6.20';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -22,6 +22,10 @@
   var settings = read('settings', null) || {};
   if (!settings.minutes) { settings.minutes = 45; }
   if (!settings.sound) { settings.sound = 'music'; }
+  // Practice speed (Dec 21: tendus and relevés felt too quick to work on form): counts, music and figure slow
+  // together. Slower (three-quarter speed) unless a parent changes it.
+  var SPEEDS = [1, 0.75, 0.5], SPEED_NAMES = { 1: 'Normal', 0.75: 'Slower (three-quarter speed)', 0.5: 'Very slow (half speed)' };
+  if (SPEEDS.indexOf(settings.speed) < 0) { settings.speed = 0.75; }
   if (settings.preview === undefined) { settings.preview = false; }
   if (settings.pin === undefined) { settings.pin = ''; }
   if (settings.voice === undefined) { settings.voice = true; }
@@ -37,7 +41,7 @@
   document.addEventListener('click', function () { A.resume(); }, true);
 
   function setupDone() { var s = read('setup', null); return !!(s && s.done); }
-  function opts() { return { preview: !!settings.preview, setupDone: setupDone() }; }
+  function opts() { return { preview: !!settings.preview, setupDone: setupDone(), speed: settings.speed }; }
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -124,7 +128,7 @@
       'Screen: ' + window.innerWidth + ' x ' + window.innerHeight + (TOUCH ? ', touch' : ', remote/keyboard'),
       'Sound: ' + settings.sound + ', sound ' + A.soundState() + '; spoken counts ' + (settings.voice ? 'on' : 'off') +
         (A.canSpeak() ? ', voice ' + A.speechStatus() + '\nVoices: ' + A.voiceList() : ', no voice on this screen'),
-      'Settings: ' + settings.minutes + ' min, Preview ' + (settings.preview ? 'on' : 'off') + ', one session a day ' +
+      'Settings: ' + settings.minutes + ' min, speed ' + settings.speed + ', Preview ' + (settings.preview ? 'on' : 'off') + ', one session a day ' +
         (settings.oneADay !== false ? 'on' : 'off') + ', safety check ' + (setupDone() ? 'done' : 'not done'),
       'Last screens: ' + screenTrail.join(' > '),
       'Recent errors: ' + (errs.length ? '\n  ' + errs.join('\n  ') : 'none'),
@@ -412,7 +416,7 @@
   function reserveMs(fromIdx) {
     var ms = 0;
     for (var i = fromIdx; i < S.parts.length; i++) {
-      if (S.parts[i].type === 'freeDance' || S.parts[i].type === 'reverence') { ms += L.partSeconds(S.parts[i], C) * 1000; }
+      if (S.parts[i].type === 'freeDance' || S.parts[i].type === 'reverence') { ms += L.partSeconds(S.parts[i], C, settings.speed) * 1000; }
     }
     return ms;
   }
@@ -515,7 +519,7 @@
     var skill = L.byId(C.skills, part.skill);
     var fig = C.figures[skill.figure];
     var tempo = skill.tempo || {};
-    var bpm = part.bpm || tempo.bpm || 72, counts = tempo.counts || (fig ? fig.counts : 8), reps = part.reps || 1;
+    var baseBpm = part.bpm || tempo.bpm || 72, bpm = L.practiceBpm(baseBpm, settings.speed), counts = tempo.counts || (fig ? fig.counts : 8), reps = part.reps || 1;
     var phases = [{ kind: 'lead', beats: L.LEAD_IN, side: part.side === 'right-left' ? 'right' : null }];
     if (part.sections && part.sections.length) {
       // learning a combination in sections: mark each, dance it, join it to the ones before (Dec 17)
@@ -581,6 +585,7 @@
       ui.check = add(info, h('div', 'checkpoint', ''));
       for (var c = 0; c < skill.cues.length && c < 2; c++) { add(info, h('div', 'cue', '• ' + skill.cues[c])); }
       if (skill.teacherNote) { add(info, h('div', 'note', skill.teacherNote)); }
+      ui.music = add(info, h('div', 'music', ''));
       if (ownPace) { add(info, btn('I’m ready to carry on', function () { done(); }, 'primary')); }
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
@@ -597,6 +602,11 @@
 
     var phaseIdx = 0, phaseStartActive = activeMs(), lastBeat = -1, beatTotal = 0;
     var beatMs = 60000 / bpm;
+    // a different classical piece for each exercise, chosen to suit its tempo (Dec 21; audio.js)
+    S.musicTurn = (S.musicTurn || 0) + 1;
+    var pieceName = A.choosePiece(baseBpm, S.musicTurn); // the piece suits the exercise's own feel, played at practice speed
+    // held and own-pace exercises have no counts, so no music plays and none is named
+    if (ui.music) { ui.music.textContent = pieceName && !ownPace && !hold ? 'Music: ' + pieceName : ''; }
 
     function done() {
       stopLoop();
@@ -654,7 +664,7 @@
         // spoken count: 5 6 7 8 in the lead-in, then counts in eights; nothing while turning round
         var spoken = ph.kind === 'lead' ? String(5 + beat) : ph.kind === 'turn' ? '' :
           String(((ph.section ? beat : beat % counts) % 8) + 1);
-        A.count(beatTotal++, bpm, spoken);
+        A.count(beatTotal++, bpm, spoken, ph.kind === 'move' ? beat : -1);
       }
 
       var sideText = ph.side === 'right' ? 'Right side' : ph.side === 'left' ? 'Left side' : '';
@@ -727,7 +737,7 @@
     var fd = C.freeDance, fig = C.figures[fd.figure], bpm = fd.bpm;
     var ms = (part.seconds || fd.seconds) * 1000;
     var revIdx = findPart('reverence');
-    var keep = revIdx >= 0 ? L.partSeconds(S.parts[revIdx], C) * 1000 : 0;
+    var keep = revIdx >= 0 ? L.partSeconds(S.parts[revIdx], C, settings.speed) * 1000 : 0;
     ms = Math.max(30000, Math.min(ms, remainingMs() - keep));
     var ui = {};
     show('free', function (root) {
@@ -737,6 +747,7 @@
       add(info, h('div', 'what', 'Free dance'));
       add(info, h('p', 'safety', 'Your turn to dance however the music makes you feel. Use your space, and enjoy it.'));
       ui.count = add(info, h('div', 'countbig', ''));
+      ui.music = add(info, h('div', 'music', ''));
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
       add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : 'OK: pause  ·  Back: menu'));
@@ -746,6 +757,9 @@
       return false;
     });
     var start = activeMs(), lastBeat = -1, total = 0;
+    S.musicTurn = (S.musicTurn || 0) + 1;
+    var pieceName = A.choosePiece(bpm, S.musicTurn);
+    if (ui.music) { ui.music.textContent = pieceName ? 'Music: ' + pieceName : ''; }
     function finishFree() { stopLoop(); nextPart(); }
     function frame() {
       rafId = requestAnimationFrame(frame);
@@ -754,7 +768,7 @@
       var t = activeMs() - start;
       if (t >= ms) { finishFree(); return; }
       var beatF = t / (60000 / bpm), beat = Math.floor(beatF);
-      if (beat !== lastBeat) { lastBeat = beat; A.count(total++, bpm); }
+      if (beat !== lastBeat) { lastBeat = beat; A.count(total, bpm, undefined, total); total++; }
       ui.count.textContent = clock(ms - t);
       F.draw(ui.canvas.getContext('2d'), 860, 860, F.poseAt(fig, beatF % fig.counts, false));
       sessionBar('Free dance');
@@ -917,7 +931,7 @@
       for (var m = 0; m < skill.sources.length; m++) { add(ul4, h('li', null, skill.sources[m].name)); }
       add(root, btn('Back', backTo, 'primary'));
     }, backTo);
-    var fig = C.figures[skill.figure], bpm = (skill.tempo && skill.tempo.bpm) || 72, t0 = Date.now();
+    var fig = C.figures[skill.figure], bpm = L.practiceBpm((skill.tempo && skill.tempo.bpm) || 72, settings.speed), t0 = Date.now();
     function frame() {
       rafId = requestAnimationFrame(frame);
       var beatF = (Date.now() - t0) / (60000 / bpm);
@@ -979,7 +993,7 @@
       var grid = add(root, h('div', 'grid'));
       add(grid,
         btn('Progress and levels', goParentProgress, 'tile wide primary', 'His level, readiness, the thing to work on, practice per skill'),
-        btn('Settings and safety', goSettings, 'tile wide', 'Practice length, sound, safety setup check, Preview, today'),
+        btn('Settings and safety', goSettings, 'tile wide', 'Practice length and speed, sound, safety setup check, Preview, today'),
         btn('Practice log', goLog, 'tile wide', 'Every session: when, which routine, how long, how it ended'),
         btn('Report a problem', goReport, 'tile wide', 'The details to send with a problem: version, sound, errors'));
       // the TV tests page is made for the TV remote only, so it isn't offered on a touch screen
@@ -999,6 +1013,9 @@
         var i = lengths.indexOf(settings.minutes);
         settings.minutes = lengths[(i + 1) % lengths.length]; saveSettings(); refocus(goSettings, 'len');
       }, 'primary len'));
+      row('Practice speed', btn(SPEED_NAMES[settings.speed], function () {
+        settings.speed = SPEEDS[(SPEEDS.indexOf(settings.speed) + 1) % SPEEDS.length]; saveSettings(); refocus(goSettings, 'spd');
+      }, 'spd'));
       var sounds = { music: 'Music and counts', beat: 'Beat only', off: 'No sound' }, order = ['music', 'beat', 'off'];
       row('Sound', btn(sounds[settings.sound], function () {
         settings.sound = order[(order.indexOf(settings.sound) + 1) % order.length]; saveSettings(); refocus(goSettings, 'snd');
