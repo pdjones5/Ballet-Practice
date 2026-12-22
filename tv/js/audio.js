@@ -232,6 +232,15 @@ var BalletAudio = (function () {
         'G4/1 r/0.5 D4/0.5 G4/1 r/0.5 D4/0.5 G4/0.5 D4/0.5 G4/0.5 B4/0.5 D5/2 ' +
         'C5/1 r/0.5 A4/0.5 C5/1 r/0.5 A4/0.5 C5/0.5 A4/0.5 F#4/0.5 A4/0.5 G4/2',
       chords: 'G/4 G/4 D/4 D/4 G/4 G/4 D/4 D/2 G/2' }
+,
+    // The Nutcracker (Tchaikovsky, 1892; added Dec 22 at a grown-up's request), simplified like the others
+    { id: 'pas-de-deux', name: 'Pas de deux, The Nutcracker', composer: 'Tchaikovsky', feel: 'slow',
+      melody: 'G5/2 F#5/1 E5/1 D5/2 C5/1 B4/1 A4/3 G4/1 G5/2 F#5/1 E5/1 D5/2 C5/1 B4/1 A4/2 G4/2',
+      chords: 'G/4 C/2 G/2 D/4 G/4 C/2 G/2 D/2 G/2' },
+    { id: 'sugar-plum', name: 'Dance of the Sugar Plum Fairy, The Nutcracker', composer: 'Tchaikovsky', feel: 'moderate',
+      melody: 'B4/0.5 G4/0.5 B4/0.5 A#4/0.5 F#4/0.5 A4/0.5 G4/0.5 G4/0.5 F#4/0.5 F4/0.5 F4/0.5 F4/0.5 E4/0.5 D#4/0.5 E4/1 ' +
+        'B4/0.5 G4/0.5 B4/0.5 A#4/0.5 F#4/0.5 A4/0.5 G4/0.5 G4/0.5 F#4/0.5 F4/0.5 F4/0.5 F4/0.5 E4/2',
+      chords: 'Em/2 Em/2 B/2 Em/2 Em/2 Em/2 B/2 Em/2' }
   ];
   // which feels suit which tempo, in the order to rotate through (the lively list borrows two cheerful moderate tunes)
   var FEEL_LISTS = { slow: ['canon', 'going-home', 'swan-lake'], moderate: ['ode-to-joy', 'surprise', 'twinkle'],
