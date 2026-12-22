@@ -409,6 +409,529 @@ window.BALLET_CONTENT = {
         }
       ]
     },
+    "changement": {
+      "counts": 2,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "lift": 0.05,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 0.35,
+          "pose": {
+            "lift": 0.2,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 0.6,
+          "pose": {
+            "lift": 0.14,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.1,
+            "rFootX": 0.1
+          }
+        },
+        {
+          "c": 0.8,
+          "pose": {
+            "lift": 0,
+            "heel": 0.6,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1.1,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1.6,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1.9,
+          "pose": {
+            "hipDrop": 0.02,
+            "heel": 0.8,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "lift": 0.05,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        }
+      ]
+    },
+    "echappe": {
+      "counts": 4,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "lift": 0.05,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 0.3,
+          "pose": {
+            "lift": 0.16,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.08,
+            "rFootX": 0.08
+          }
+        },
+        {
+          "c": 0.7,
+          "pose": {
+            "heel": 0.6,
+            "arms": "prep",
+            "lFootX": -0.3,
+            "rFootX": 0.3
+          }
+        },
+        {
+          "c": 1,
+          "pose": {
+            "hipDrop": 0.14,
+            "arms": "prep",
+            "lFootX": -0.3,
+            "rFootX": 0.3
+          }
+        },
+        {
+          "c": 1.8,
+          "pose": {
+            "hipDrop": 0.14,
+            "arms": "prep",
+            "lFootX": -0.3,
+            "rFootX": 0.3
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "lift": 0.05,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.25,
+            "rFootX": 0.25
+          }
+        },
+        {
+          "c": 2.3,
+          "pose": {
+            "lift": 0.16,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.08,
+            "rFootX": 0.08
+          }
+        },
+        {
+          "c": 2.7,
+          "pose": {
+            "heel": 0.6,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 3,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 3.4,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 3.6,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 3.9,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 4,
+          "pose": {
+            "lift": 0.05,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        }
+      ]
+    },
+    "assemble": {
+      "counts": 2,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 0.5,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1.3,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1.55,
+          "pose": {
+            "hipDrop": 0.1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.32,
+            "rFootY": 0.02
+          }
+        },
+        {
+          "c": 1.75,
+          "pose": {
+            "lift": 0.12,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.3,
+            "rFootY": 0.12
+          }
+        },
+        {
+          "c": 1.9,
+          "pose": {
+            "lift": 0.15,
+            "heel": 1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        }
+      ]
+    },
+    "glissade": {
+      "counts": 2,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "lift": 0.03,
+            "heel": 0.8,
+            "arms": "prep",
+            "lFootX": -0.2,
+            "rFootX": 0.25
+          }
+        },
+        {
+          "c": 0.5,
+          "pose": {
+            "hipDrop": 0.08,
+            "arms": "prep",
+            "lFootX": -0.35,
+            "lFootY": 0.02,
+            "rFootX": 0.08
+          }
+        },
+        {
+          "c": 1,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1.4,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 1.7,
+          "pose": {
+            "hipDrop": 0.1,
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.35,
+            "rFootY": 0.02
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "lift": 0.03,
+            "heel": 0.8,
+            "arms": "prep",
+            "lFootX": -0.2,
+            "rFootX": 0.25
+          }
+        }
+      ]
+    },
+    "pirouette-balance": {
+      "counts": 8,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.1,
+            "rFootX": 0.1
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.1,
+            "rFootX": 0.1
+          }
+        },
+        {
+          "c": 3,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.1,
+            "rFootX": 0.1
+          }
+        },
+        {
+          "c": 3.5,
+          "pose": {
+            "heel": 1,
+            "arms": "first",
+            "lFootX": -0.04,
+            "rFootX": 0.03,
+            "rFootY": 0.12
+          }
+        },
+        {
+          "c": 6,
+          "pose": {
+            "heel": 1,
+            "arms": "first",
+            "lFootX": -0.04,
+            "rFootX": 0.03,
+            "rFootY": 0.12
+          }
+        },
+        {
+          "c": 6.6,
+          "pose": {
+            "hipDrop": 0.12,
+            "arms": "prep",
+            "lFootX": -0.1,
+            "rFootX": 0.1
+          }
+        },
+        {
+          "c": 7.5,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.1,
+            "rFootX": 0.1
+          }
+        },
+        {
+          "c": 8,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.1,
+            "rFootX": 0.1
+          }
+        }
+      ]
+    },
+    "developpe-side": {
+      "counts": 8,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.06,
+            "rFootY": 0.45
+          }
+        },
+        {
+          "c": 4,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.72,
+            "rFootY": 0.3
+          }
+        },
+        {
+          "c": 6,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.72,
+            "rFootY": 0.3
+          }
+        },
+        {
+          "c": 7,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.45,
+            "rFootY": 0.02
+          }
+        },
+        {
+          "c": 8,
+          "pose": {
+            "arms": "prep",
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
+        }
+      ]
+    },
+    "rond-de-jambe": {
+      "counts": 4,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "arms": "prep"
+          }
+        },
+        {
+          "c": 1,
+          "pose": {
+            "arms": "prep",
+            "rFootX": 0.2,
+            "rFootY": 0.01
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "arms": "prep",
+            "rFootX": 0.38,
+            "rFootY": 0.01
+          }
+        },
+        {
+          "c": 3,
+          "pose": {
+            "arms": "prep",
+            "rFootX": 0.2,
+            "rFootY": 0.01
+          }
+        },
+        {
+          "c": 4,
+          "pose": {
+            "arms": "prep"
+          }
+        }
+      ]
+    },
     "releve": {
       "counts": 4,
       "keys": [
@@ -942,7 +1465,7 @@ window.BALLET_CONTENT = {
         "counts": 4,
         "note": "One rond de jambe over 4 counts at first: 1 front, 2 side, 3 back, 4 through first."
       },
-      "figure": null,
+      "figure": "rond-de-jambe",
       "demoRef": null,
       "readinessCriteria": [
         "Ronds de jambe à terre en dehors and en dedans on each leg with straight knees, a full half-circle, the heel lowered in first and still hips."
@@ -1098,7 +1621,7 @@ window.BALLET_CONTENT = {
         "counts": 4,
         "note": "Plié on 'and', jump out on 1, hold plié on 2, jump in on 3, straighten on 4. Learn it facing the barre first."
       },
-      "figure": null,
+      "figure": "echappe",
       "demoRef": null,
       "readinessCriteria": [
         "Six échappés in a row, facing the barre, with soft even landings and heels down in every plié."
@@ -1516,7 +2039,7 @@ window.BALLET_CONTENT = {
         "counts": 8,
         "note": "Slow: two counts up to the knee, two to unfold, two to hold, two to lower and close."
       },
-      "figure": null,
+      "figure": "developpe-side",
       "demoRef": null,
       "readinessCriteria": [
         "Développés front, side and back with a straight supporting leg, a clear pause at the top and level hips; holds first and second arabesque à terre with level shoulders."
@@ -1690,7 +2213,7 @@ window.BALLET_CONTENT = {
         "counts": 2,
         "note": "Plié on 'and', jump on the count; in a series the accent is down into the plié."
       },
-      "figure": null,
+      "figure": "changement",
       "demoRef": null,
       "readinessCriteria": [
         "Sixteen changements with a clean change and a clear fifth on every landing; Italian changement as his teacher sets it."
@@ -1769,7 +2292,7 @@ window.BALLET_CONTENT = {
         "counts": 2,
         "note": "Assemblé is learned in two counts: out on 'and', together and land on 1, straighten on 2. Later it goes into one count."
       },
-      "figure": null,
+      "figure": "assemble",
       "demoRef": null,
       "readinessCriteria": [
         "Assemblés and pas jetés on both sides with even, simultaneous landings and precise fifths."
@@ -1845,7 +2368,7 @@ window.BALLET_CONTENT = {
         "counts": 2,
         "note": "Slide out on 'and', glide across on 1, close in plié on 2."
       },
-      "figure": null,
+      "figure": "glissade",
       "demoRef": null,
       "readinessCriteria": [
         "Glissades to both sides, travelling smoothly with plié at start and finish and a clean fifth."
@@ -1936,7 +2459,7 @@ window.BALLET_CONTENT = {
         "counts": 8,
         "note": "Prepare on 1–2, plié on 3, rise and balance (or turn) on 4–6, finish on 7–8."
       },
-      "figure": null,
+      "figure": "pirouette-balance",
       "demoRef": null,
       "readinessCriteria": [
         "Holds the pirouette balance from fourth for a steady count of four, then single pirouettes en dehors with a clean finish on both sides."

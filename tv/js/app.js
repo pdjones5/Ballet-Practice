@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.21';
+  var VERSION = '0.6.22';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -883,66 +883,101 @@
     });
   }
 
+  // Skill page (Dec 22: fits on one screen, no scrolling). The figure and what he needs while dancing (take care,
+  // how to do it, cues, things to watch for) are here, sized to fit; body checks, "when it's secure" and the sources
+  // are one press away under More details.
+  function fitText(box, max, min) {
+    var size = max;
+    box.style.fontSize = size + 'px';
+    while (box.scrollHeight > box.clientHeight + 1 && size > min) { size -= 1; box.style.fontSize = size + 'px'; }
+    return box.scrollHeight <= box.clientHeight + 1;
+  }
+  function list(parent, title, items, cls) {
+    if (!items || !items.length) { return; }
+    add(parent, h('h2', null, title));
+    var ul = add(parent, h(cls === 'steps' ? 'ol' : 'ul', cls || null));
+    for (var i = 0; i < items.length; i++) { add(ul, h('li', null, items[i])); }
+  }
+  function watchItems(skill) {
+    var out = [];
+    for (var j = 0; j < skill.commonMistakes.length; j++) {
+      out.push(skill.commonMistakes[j].mistake + ' → ' + skill.commonMistakes[j].fix);
+    }
+    return out;
+  }
   function goSkill(skill, backTo) {
-    var ui = {}, p = getProgress();
+    var ui = {};
     backTo = backTo || goSkills;
+    var watchHere = true;
     show('skill', function (root) {
-      var head = add(root, h('div'));
+      var head = add(root, h('div', 'skillhead'));
+      add(head, h('h1', null, skill.name + (settings.preview && skill.slot ? '  ·  ' + skill.slot : '')));
       add(head, statusBadge(skill));
-      if (L.isSecure(skill, p)) { add(head, badge('live', 'Secure ✓')); }
+      if (L.isSecure(skill, getProgress())) { add(head, badge('live', 'Secure ✓')); }
       if (skill.lockedUntilSetup && !setupDone()) { add(head, badge('lock', 'Needs the safety check')); }
-      add(root, h('h1', null, skill.name + (settings.preview && skill.slot ? '  ·  ' + skill.slot : '')));
-      var cols = add(root, h('div', 'cols3'));
-      var c1 = add(cols, h('div'));
+      var body = add(root, h('div', 'skillbody'));
+      var c1 = add(body, h('div', 'skillfig'));
       ui.canvas = add(c1, h('canvas'));
-      ui.canvas.width = 540; ui.canvas.height = 540;
-      ui.canvas.style.width = '540px'; ui.canvas.style.height = '540px';
-      add(c1, h('p', 'note', skill.demoRef ? 'Demo clip available' : C.figures[skill.figure] ? 'No demo clip yet. The figure is a moving guide only.' :
-        'No demo clip or guide figure yet. Follow the cues.'));
-      if (skill.teacherNote) { add(c1, h('p', 'note', skill.teacherNote)); }
-      if (skill.safety && skill.safety.length) {
-        add(c1, h('h2', null, 'Take care'));
-        var ulS = add(c1, h('ul'));
-        for (var sf = 0; sf < skill.safety.length; sf++) { add(ulS, h('li', null, skill.safety[sf])); }
+      ui.canvas.width = 520; ui.canvas.height = 520;
+      ui.canvas.style.width = '520px'; ui.canvas.style.height = '520px';
+      add(c1, h('p', 'note', skill.demoRef ? 'Demo clip available' : C.figures[skill.figure] ?
+        'A moving guide only: it faces you like a mirror. Follow the words for the details.' :
+        'No guide figure yet. Follow the words.'));
+      var box = add(body, h('div', 'skilltext'));
+      function fill(withWatch) {
+        box.innerHTML = '';
+        if (skill.teacherNote) { add(box, h('p', 'tnote', skill.teacherNote)); }
+        list(box, 'Take care', skill.safety);
+        list(box, 'How to do it', skill.steps, 'steps');
+        list(box, 'Cues', skill.cues);
+        if (withWatch) { list(box, 'Things to watch for', watchItems(skill)); }
       }
-      var c2 = add(cols, h('div'));
-      if (skill.steps && skill.steps.length) {
-        add(c2, h('h2', null, 'How to do it'));
-        var olS = add(c2, h('ol', 'steps'));
-        for (var st = 0; st < skill.steps.length; st++) { add(olS, h('li', null, skill.steps[st])); }
-      }
-      add(c2, h('h2', null, 'Cues'));
-      var ul = add(c2, h('ul'));
-      for (var i = 0; i < skill.cues.length; i++) { add(ul, h('li', null, skill.cues[i])); }
-      add(c2, h('h2', null, 'Things to watch for'));
-      var ul2 = add(c2, h('ul'));
-      for (var j = 0; j < skill.commonMistakes.length; j++) {
-        add(ul2, h('li', null, skill.commonMistakes[j].mistake + ' → ' + skill.commonMistakes[j].fix));
-      }
-      var c3 = add(cols, h('div'));
-      add(c3, h('h2', null, 'Check your body'));
-      var ul3 = add(c3, h('ul'));
-      for (var k = 0; k < skill.bodyCheckpoints.length; k++) { add(ul3, h('li', null, skill.bodyCheckpoints[k])); }
-      add(c3, h('h2', null, 'When it’s secure'));
-      var ul5 = add(c3, h('ul'));
-      var ticks = (p.skills[skill.id] && p.skills[skill.id].ticks) || {};
-      for (var n = 0; n < skill.readinessCriteria.length; n++) {
-        var c = skill.readinessCriteria[n];
-        add(ul5, h('li', ticks[c] ? 'ok' : null, (ticks[c] ? '✓ ' : '') + c));
-      }
-      add(c3, h('h2', null, 'Sources'));
-      var ul4 = add(c3, h('ul'));
-      if (!skill.sources.length) { add(ul4, h('li', 'warn', 'None yet')); }
-      for (var m = 0; m < skill.sources.length; m++) { add(ul4, h('li', null, skill.sources[m].name)); }
-      add(root, btn('Back', backTo, 'primary'));
+      fill(true);
+      var foot = add(root, h('div', 'skillfoot'));
+      add(foot, btn('More details', function () { goSkillMore(skill, backTo, watchHere); }, 'primary'));
+      add(foot, btn('Back', backTo));
+      // sized after it is on screen: shrink the words until they fit; if even the smallest size is too big, the
+      // "things to watch for" move to More details
+      if (!fitText(box, 34, 27)) { watchHere = false; fill(false); fitText(box, 34, 20); }
     }, backTo);
     var fig = C.figures[skill.figure], bpm = L.practiceBpm((skill.tempo && skill.tempo.bpm) || 72, settings.speed), t0 = Date.now();
     function frame() {
       rafId = requestAnimationFrame(frame);
       var beatF = (Date.now() - t0) / (60000 / bpm);
-      drawFigure(ui.canvas, 540, fig && F.poseAt(fig, beatF % fig.counts, false));
+      drawFigure(ui.canvas, 520, fig && F.poseAt(fig, beatF % fig.counts, false));
     }
     rafId = requestAnimationFrame(frame);
+  }
+  function goSkillMore(skill, backTo, watchShown) {
+    var p = getProgress();
+    function back() { goSkill(skill, backTo); }
+    show('skillmore', function (root) {
+      add(root, h('h1', null, skill.name + ': more details'));
+      var cols = add(root, h('div', 'skillmore'));
+      var boxes = [];
+      if (!watchShown) { var cw = add(cols, h('div')); list(cw, 'Things to watch for', watchItems(skill)); boxes.push(cw); }
+      var c1 = add(cols, h('div'));
+      list(c1, 'Check your body', skill.bodyCheckpoints);
+      var ticks = (p.skills[skill.id] && p.skills[skill.id].ticks) || {};
+      if (skill.readinessCriteria.length) {
+        add(c1, h('h2', null, 'When it’s secure'));
+        var ul = add(c1, h('ul'));
+        for (var n = 0; n < skill.readinessCriteria.length; n++) {
+          var c = skill.readinessCriteria[n];
+          add(ul, h('li', ticks[c] ? 'ok' : null, (ticks[c] ? '✓ ' : '') + c));
+        }
+      }
+      boxes.push(c1);
+      var c2 = add(cols, h('div'));
+      add(c2, h('h2', null, 'Sources'));
+      var ul4 = add(c2, h('ul'));
+      if (!skill.sources.length) { add(ul4, h('li', 'warn', 'None yet')); }
+      for (var m = 0; m < skill.sources.length; m++) { add(ul4, h('li', null, skill.sources[m].name)); }
+      boxes.push(c2);
+      var foot = add(root, h('div', 'skillfoot'));
+      add(foot, btn('Back', back, 'primary'));
+      for (var b = 0; b < boxes.length; b++) { fitText(boxes[b], 30, 18); }
+    }, back);
   }
 
   // ================= grown-ups =================

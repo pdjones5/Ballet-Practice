@@ -16,7 +16,7 @@
 
   Only the app's own files pass through here. His videos never do.
 */
-const VERSION = 'ipad-20';
+const VERSION = 'ipad-21';
 const CACHE = 'ballet-' + VERSION;
 const TRACKER = 'ballet-tracker-mediapipe-0.10.35-lite';
 
