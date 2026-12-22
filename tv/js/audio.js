@@ -31,6 +31,7 @@ var BalletAudio = (function () {
         master.connect(comp); comp.connect(ctx.destination);
       } else { master.connect(ctx.destination); }
       loadClips();
+      loadPiano();
     } catch (e) { ctx = null; }
     return ctx;
   }
@@ -60,6 +61,51 @@ var BalletAudio = (function () {
       })(CLIP_NAMES[i]);
     }
   }
+  // ===== piano (Dec 22) =====
+  // The music used to be plain electronic tones, which sounded robotic. Now each note is a recorded grand piano note
+  // (audio/piano/<midi>.mp3: twelve notes a minor third apart, from the Musyng Kite soundfont via gleitz/midi-js-soundfonts,
+  // CC BY-SA 3.0), tuned to the nearest pitch by playing it slightly faster or slower (at most a semitone and a half).
+  // Until they have loaded, or if they can't load, the old tones play instead.
+  var PIANO_MIDI = [54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87], piano = {}, pianoLoaded = 0, pianoAsked = false;
+  function loadPiano() {
+    if (pianoAsked || !ctx || !window.XMLHttpRequest) { return; }
+    pianoAsked = true;
+    for (var i = 0; i < PIANO_MIDI.length; i++) {
+      (function (m) {
+        var x = new XMLHttpRequest();
+        x.open('GET', 'audio/piano/' + m + '.mp3', true);
+        x.responseType = 'arraybuffer';
+        x.onload = function () {
+          if (x.status !== 200 && x.status !== 0) { return; }
+          try { ctx.decodeAudioData(x.response, function (buf) { piano[m] = buf; pianoLoaded++; }, function () { /* ignore */ }); } catch (e) { /* ignore */ }
+        };
+        try { x.send(); } catch (e) { /* ignore */ }
+      })(PIANO_MIDI[i]);
+    }
+  }
+  var PIANO_GAIN = 2.2;
+  // one piano note; false if the piano isn't ready (the caller then plays a tone)
+  function pianoNote(freq, start, length, peak) {
+    if (pianoLoaded < PIANO_MIDI.length) { return false; }
+    var midi = 69 + 12 * Math.log(freq / 440) / Math.LN2, best = PIANO_MIDI[0];
+    for (var i = 1; i < PIANO_MIDI.length; i++) { if (Math.abs(PIANO_MIDI[i] - midi) < Math.abs(best - midi)) { best = PIANO_MIDI[i]; } }
+    try {
+      var src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = piano[best];
+      src.playbackRate.value = Math.pow(2, (midi - best) / 12);
+      g.gain.setValueAtTime(peak * PIANO_GAIN, start);
+      // let the note ring for its length, then lift the key (a short fade, like a damper)
+      g.gain.setTargetAtTime(0.0001, start + Math.max(0.2, length), 0.12);
+      src.connect(g); g.connect(master);
+      src.start(start); src.stop(start + Math.max(0.2, length) + 0.8);
+      return true;
+    } catch (e) { return false; }
+  }
+  // music notes: piano when it's ready, else the old tone
+  function tone(freq, start, length, peak, type) {
+    if (!pianoNote(freq, start, length, peak)) { note(freq, start, length, peak, type); }
+  }
+
   function clipFor(text) {
     var t = String(text).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/^\s+|\s+$/g, '');
     if (t === 'and rest') { return clips.rest; }
@@ -187,10 +233,10 @@ var BalletAudio = (function () {
     if (piece && typeof musicBeat === 'number') { playPiece(musicBeat, now, beat, index); return; }
     var chord = CHORDS[Math.floor(index / 4) % CHORDS.length];
     if (inBar === 0) {
-      note(chord[0], now, beat * 4, 0.22);
-      for (var i = 1; i < chord.length; i++) { note(chord[i], now, beat * 3, 0.08); }
+      tone(chord[0] * 2, now, beat * 4, 0.22);
+      for (var i = 1; i < chord.length; i++) { tone(chord[i], now, beat * 3, 0.08); }
     } else {
-      note(chord[1 + (inBar % 3)] * 2, now, beat * 0.9, 0.06);
+      tone(chord[1 + (inBar % 3)] * 2, now, beat * 0.9, 0.06);
     }
   }
 
@@ -233,18 +279,35 @@ var BalletAudio = (function () {
         'C5/1 r/0.5 A4/0.5 C5/1 r/0.5 A4/0.5 C5/0.5 A4/0.5 F#4/0.5 A4/0.5 G4/2',
       chords: 'G/4 G/4 D/4 D/4 G/4 G/4 D/4 D/2 G/2' }
 ,
-    // The Nutcracker (Tchaikovsky, 1892; added Dec 22 at a grown-up's request), simplified like the others
-    { id: 'pas-de-deux', name: 'Pas de deux, The Nutcracker', composer: 'Tchaikovsky', feel: 'slow',
-      melody: 'G5/2 F#5/1 E5/1 D5/2 C5/1 B4/1 A4/3 G4/1 G5/2 F#5/1 E5/1 D5/2 C5/1 B4/1 A4/2 G4/2',
-      chords: 'G/4 C/2 G/2 D/4 G/4 C/2 G/2 D/2 G/2' },
+    // The Nutcracker (Tchaikovsky, 1892): read from his own piano arrangement of the suite, Op. 71a (Dec 22).
+    // March: the opening four bars, top line; a triplet is three notes of a third of a beat.
+    { id: 'march', name: 'March, The Nutcracker', composer: 'Tchaikovsky', feel: 'moderate',
+      melody: 'D5/0.5 r/0.5 D5/0.3333 D5/0.3333 D5/0.3334 E5/0.5 r/0.5 E5/0.5 r/0.5 F#5/0.5 r/0.5 D5/0.5 r/0.5 E5/2 ' +
+        'D5/0.5 r/0.5 D5/0.3333 D5/0.3333 D5/0.3334 E5/0.5 r/0.5 E5/0.5 r/0.5 F#5/0.5 r/0.5 D5/0.5 r/0.5 E5/0.5 D5/0.5 r/1',
+      chords: 'G/2 Am/2 D/2 C/2 G/2 Am/2 D/2 C/1 G/1' },
+    // Dance of the Sugar Plum Fairy: the celesta tune from bar 5 (top line of the right hand's octaves), 2/4
     { id: 'sugar-plum', name: 'Dance of the Sugar Plum Fairy, The Nutcracker', composer: 'Tchaikovsky', feel: 'moderate',
-      melody: 'B4/0.5 G4/0.5 B4/0.5 A#4/0.5 F#4/0.5 A4/0.5 G4/0.5 G4/0.5 F#4/0.5 F4/0.5 F4/0.5 F4/0.5 E4/0.5 D#4/0.5 E4/1 ' +
-        'B4/0.5 G4/0.5 B4/0.5 A#4/0.5 F#4/0.5 A4/0.5 G4/0.5 G4/0.5 F#4/0.5 F4/0.5 F4/0.5 F4/0.5 E4/2',
-      chords: 'Em/2 Em/2 B/2 Em/2 Em/2 Em/2 B/2 Em/2' }
+      melody: 'r/0.5 B5/0.25 G5/0.25 B5/0.5 A#5/0.5 F#5/0.5 G5/0.5 F5/0.25 F5/0.25 F5/0.5 ' +
+        'E5/0.25 E5/0.25 E5/0.5 D#5/0.25 D#5/0.25 D#5/0.5 E5/1.5 r/0.5 ' +
+        'r/0.5 B5/0.25 G5/0.25 B5/0.5 A#5/0.5 F#5/0.5 G5/0.5 F5/0.25 F5/0.25 F5/0.5 ' +
+        'E5/0.25 E5/0.25 E5/0.5 D#5/0.25 D#5/0.25 D#5/0.5 E5/1.5 r/0.5',
+      chords: 'Em/2 B/2 Em/1 B/1 Em/2 Em/2 B/2 Em/1 B/1 Em/2' },
+    // Trepak (Russian Dance): the opening four bars, top line, 2/4
+    { id: 'trepak', name: 'Trepak (Russian Dance), The Nutcracker', composer: 'Tchaikovsky', feel: 'lively',
+      melody: 'G5/0.5 G5/0.25 F#5/0.25 G5/0.5 G5/0.5 E5/0.5 D5/0.5 C5/0.25 E5/0.25 r/0.5 ' +
+        'D5/0.5 D5/0.25 C#5/0.25 D5/0.5 D5/0.5 B4/0.5 A4/0.5 G4/0.5 B4/0.25 E5/0.25 ' +
+        'G5/0.5 G5/0.25 F#5/0.25 G5/0.5 G5/0.5 E5/0.5 D5/0.5 C5/0.25 E5/0.25 r/0.5 ' +
+        'D5/0.5 D5/0.25 C#5/0.25 D5/0.5 D5/0.5 B4/0.5 A4/0.5 G4/1',
+      chords: 'G/2 C/2 D/2 G/2 G/2 C/2 D/2 G/2' },
+    // Dance of the Reed Flutes (Mirlitons): the opening flute tune, bars 3-4 (top line), played twice, 2/4
+    { id: 'reed-flutes', name: 'Dance of the Reed Flutes, The Nutcracker', composer: 'Tchaikovsky', feel: 'moderate',
+      melody: 'D5/0.25 C#5/0.25 D5/0.25 C#5/0.25 D5/0.5 C#5/0.5 E5/0.5 D5/0.125 F#5/0.125 A5/0.125 D6/0.125 F#6/1 ' +
+        'D5/0.25 C#5/0.25 D5/0.25 C#5/0.25 D5/0.5 C#5/0.5 E5/0.5 D5/0.125 F#5/0.125 A5/0.125 D6/0.125 F#6/1',
+      chords: 'D/2 A/0.5 D/1.5 D/2 A/0.5 D/1.5' }
   ];
   // which feels suit which tempo, in the order to rotate through (the lively list borrows two cheerful moderate tunes)
-  var FEEL_LISTS = { slow: ['canon', 'going-home', 'swan-lake'], moderate: ['ode-to-joy', 'surprise', 'twinkle'],
-    lively: ['nachtmusik', 'twinkle', 'ode-to-joy'] };
+  var FEEL_LISTS = { slow: ['canon', 'going-home', 'swan-lake'], moderate: ['ode-to-joy', 'march', 'surprise', 'sugar-plum', 'twinkle', 'reed-flutes'],
+    lively: ['nachtmusik', 'trepak', 'twinkle', 'ode-to-joy'] };
   var NOTE_INDEX = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   function noteFreq(name) {
     var m = /^([A-G])(#|b)?(\d)$/.exec(name);
@@ -315,13 +378,13 @@ var BalletAudio = (function () {
     if (musicBeat < 0) {
       var first = beats[0], bass = null;
       for (var j = 0; j < first.length; j++) { if (first[j].bass) { bass = first[j]; break; } }
-      if (bass) { note(bass.f * 2, now, beat * 0.8, index % 4 === 0 ? 0.12 : 0.08, 'sine'); }
+      if (bass) { tone(bass.f * 2, now, beat * 0.8, index % 4 === 0 ? 0.12 : 0.08, 'sine'); }
       return;
     }
     var evs = beats[musicBeat % beats.length];
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
-      note(e.f, now + e.o * beat, Math.max(0.15, e.d * beat * 0.95), e.v * scale, e.type);
+      tone(e.f, now + e.o * beat, Math.max(0.15, e.d * beat * 0.95), e.v * scale, e.type);
     }
   }
 
@@ -370,6 +433,7 @@ var BalletAudio = (function () {
       return (ctx ? ctx.state : 'none') + (speech ? ', voices ' + (speech.getVoices ? speech.getVoices().length : 0) : ', no voice');
     },
     speechStatus: function () { return speechState; },
+    pianoReady: function () { return pianoLoaded + ' of ' + PIANO_MIDI.length; },
     recordings: function () { return clipsLoaded + ' of ' + CLIP_NAMES.length; },
     voiceList: function () {
       var list = speech && speech.getVoices ? speech.getVoices() : [], out = [];
