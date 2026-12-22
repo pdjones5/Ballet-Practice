@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.22';
+  var VERSION = '0.6.23';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -26,6 +26,11 @@
   // together. Slower (three-quarter speed) unless a parent changes it.
   var SPEEDS = [1, 0.75, 0.5], SPEED_NAMES = { 1: 'Normal', 0.75: 'Slower (three-quarter speed)', 0.5: 'Very slow (half speed)' };
   if (SPEEDS.indexOf(settings.speed) < 0) { settings.speed = 0.75; }
+  // Time to get ready (Dec 22): an "Up next" screen before every part counts down by itself, so he can put the remote
+  // down and get into position. Parents can change it.
+  var READY_TIMES = [10, 15, 20, 30];
+  if (READY_TIMES.indexOf(settings.ready) < 0) { settings.ready = 15; }
+  function readyTotalSeconds(plan) { return plan.parts.length * settings.ready; }
   if (settings.preview === undefined) { settings.preview = false; }
   if (settings.pin === undefined) { settings.pin = ''; }
   if (settings.voice === undefined) { settings.voice = true; }
@@ -128,7 +133,7 @@
       'Screen: ' + window.innerWidth + ' x ' + window.innerHeight + (TOUCH ? ', touch' : ', remote/keyboard'),
       'Sound: ' + settings.sound + ', sound ' + A.soundState() + '; spoken counts ' + (settings.voice ? 'on' : 'off') +
         (A.canSpeak() ? ', voice ' + A.speechStatus() + '\nVoices: ' + A.voiceList() : ', no voice on this screen'),
-      'Settings: ' + settings.minutes + ' min, speed ' + settings.speed + ', Preview ' + (settings.preview ? 'on' : 'off') + ', one session a day ' +
+      'Settings: ' + settings.minutes + ' min, speed ' + settings.speed + ', ready ' + settings.ready + ' s, Preview ' + (settings.preview ? 'on' : 'off') + ', one session a day ' +
         (settings.oneADay !== false ? 'on' : 'off') + ', safety check ' + (setupDone() ? 'done' : 'not done'),
       'Last screens: ' + screenTrail.join(' > '),
       'Recent errors: ' + (errs.length ? '\n  ' + errs.join('\n  ') : 'none'),
@@ -211,7 +216,7 @@
     // the on-screen Back button (touch screens only) does what the remote's Back does; not on the home screen
     $('backbtn').style.display = name === 'home' ? 'none' : '';
     // ...and a Home button (touch screens), except during a session, where Back opens the pause menu instead
-    $('homebtn').style.display = /^(home|session|safetynote|selfcheck|note|free)$/.test(name) ? 'none' : '';
+    $('homebtn').style.display = /^(home|session|safetynote|selfcheck|note|free|ready)$/.test(name) ? 'none' : '';
     build(root);
     focusFirst();
   }
@@ -370,7 +375,7 @@
       for (var i = 0; i < C.routines.length; i++) {
         (function (r) {
           var plan = L.planRoutine(C, r.id, opts());
-          var mins = Math.round(plan.seconds / 60), sub;
+          var mins = Math.round((plan.seconds + readyTotalSeconds(plan)) / 60), sub;
           if (plan.available && routineDoneToday(r)) {
             sub = 'Done for today';
           } else if (plan.available) {
@@ -416,7 +421,7 @@
   function reserveMs(fromIdx) {
     var ms = 0;
     for (var i = fromIdx; i < S.parts.length; i++) {
-      if (S.parts[i].type === 'freeDance' || S.parts[i].type === 'reverence') { ms += L.partSeconds(S.parts[i], C, settings.speed) * 1000; }
+      if (S.parts[i].type === 'freeDance' || S.parts[i].type === 'reverence') { ms += (L.partSeconds(S.parts[i], C, settings.speed) + settings.ready) * 1000; }
     }
     return ms;
   }
@@ -449,13 +454,91 @@
       nextPart();
       return;
     }
-    if (part.type === 'note') { runNote(part); }
-    else if (part.type === 'freeDance') { runFreeDance(part); }
-    else if (part.type === 'exercise' && ((L.byId(C.skills, part.skill).safety || []).length ||
-        (L.byId(C.skills, part.skill).steps || []).length)) {
-      runSafety(part, function () { runMovement(part); });
+    // Every part starts with the hands-free "Up next" screen (Dec 22). The self-check questions from the exercise just
+    // finished are shown on it too. A note (e.g. moving to the centre) is just an "Up next" screen of its own.
+    var checks = S.pendingChecks; S.pendingChecks = null;
+    var needsSafety = part.type === 'exercise' && ((L.byId(C.skills, part.skill).safety || []).length ||
+        (L.byId(C.skills, part.skill).steps || []).length);
+    function go() {
+      if (part.type === 'note') { nextPart(); }
+      else if (part.type === 'freeDance') { runFreeDance(part); }
+      else { runMovement(part); }
     }
-    else { runMovement(part); }
+    if (needsSafety) {
+      // the "how to do it / take care" page needs reading (a grown-up may read it with him), so it waits for OK;
+      // the countdown comes after it, so he still has time to get into position
+      var safetyThen = function () { runSafety(part, function () { getReady(part, go, null); }); };
+      if (checks) { getReady(part, safetyThen, checks, true); } else { safetyThen(); }
+    } else {
+      getReady(part, go, checks);
+    }
+  }
+
+  // --- Up next (Dec 22): what comes next, how to start, and a countdown that needs no button ---
+  // checksSkill: the exercise just done, whose self-check questions are shown too. beforeSafety: the countdown leads to
+  // the reading page rather than straight into the exercise.
+  function getReady(part, then, checksSkill, beforeSafety) {
+    var skill = part.skill ? L.byId(C.skills, part.skill) : null;
+    var name = part.type === 'note' ? 'Getting ready' : part.type === 'freeDance' ? 'Free dance' :
+      part.type === 'greeting' ? 'Greeting' : part.type === 'reverence' ? 'Reverence' : skill.name;
+    var seconds = settings.ready;
+    if (checksSkill) { seconds = Math.max(seconds, L.SELF_CHECK_SECONDS || 20); }
+    var ui = {}, ended = false, startedActive = activeMs(), lastLeft = -1;
+    var fig = part.type === 'freeDance' ? C.figures[C.freeDance.figure] : skill ? C.figures[skill.figure] : null;
+    var figBpm = part.type === 'freeDance' ? C.freeDance.bpm :
+      L.practiceBpm((part.bpm || (skill && skill.tempo && skill.tempo.bpm)) || 72, settings.speed);
+    function finishReady() { if (ended) { return; } ended = true; stopLoop(); then(); }
+    show('ready', function (root) {
+      var wrap = add(root, h('div', 'ready'));
+      var left = add(wrap, h('div', 'readytext'));
+      if (checksSkill && checksSkill.selfChecks && checksSkill.selfChecks.length) {
+        var box = add(left, h('div', 'askbox'));
+        add(box, h('h2', null, 'Ask yourself'));
+        var ul = add(box, h('ul'));
+        for (var i = 0; i < checksSkill.selfChecks.length && i < 4; i++) { add(ul, h('li', null, checksSkill.selfChecks[i])); }
+      }
+      add(left, h('div', 'upnext', 'Up next'));
+      add(left, h('div', 'nextname', name));
+      var sideText = part.side === 'right-left' ? 'Right side first, then left' : '';
+      if (sideText) { add(left, h('div', 'nextside', sideText)); }
+      if (part.type === 'note') { add(left, h('p', 'nextcue', part.text)); }
+      else if (part.type === 'freeDance') { add(left, h('p', 'nextcue', 'Your turn to dance however the music makes you feel.')); }
+      else if (skill && skill.cues && skill.cues.length) {
+        // how to start: the first cue (the sourced starting position), and the second if there is room
+        add(left, h('p', 'nextcue', skill.cues[0]));
+        if (skill.cues[1] && !checksSkill) { add(left, h('p', 'nextcue dim2', skill.cues[1])); }
+      }
+      if (beforeSafety) { add(left, h('p', 'nextcue dim2', 'First, a few words on how to do it.')); }
+      ui.count = add(left, h('div', 'readycount', ''));
+      add(left, h('div', 'readyhint', TOUCH ? 'Tap the number to start now  ·  ‹ Back: menu' : 'OK: start now  ·  Back: menu'));
+      if (TOUCH) { ui.count.onclick = function () { A.resume(); finishReady(); }; }
+      ui.canvas = add(wrap, h('canvas'));
+      ui.canvas.width = 640; ui.canvas.height = 640;
+      ui.paused = add(root, h('div', 'paused', ''));
+    }, function () { pauseMenu(function () { ended = true; stopLoop(); nextPart(); }); }, function (k) {
+      if ((k === 'ok' || k === 'playpause') && !S.pauseStart) { finishReady(); return true; }
+      if (k === 'ok' && S.pauseStart) { resume(); return true; }
+      return false;
+    });
+    sessionBar('Up next: ' + name);
+    A.chime();
+    function frame() {
+      rafId = requestAnimationFrame(frame);
+      if (S.ended) { stopLoop(); return; }
+      var paused = !!S.pauseStart;
+      ui.paused.textContent = paused && !overlayBack ? 'Paused – press OK to carry on' : '';
+      if (paused) { return; }
+      var gone = (activeMs() - startedActive) / 1000, leftS = Math.max(0, Math.ceil(seconds - gone));
+      if (leftS !== lastLeft) {
+        lastLeft = leftS;
+        ui.count.textContent = leftS > 0 ? (beforeSafety ? 'In ' : 'Starting in ') + leftS : '';
+        if (leftS > 0 && leftS <= 3) { A.tick(); }
+      }
+      if (fig) { F.draw(ui.canvas.getContext('2d'), 640, 640, F.poseAt(fig, (gone * figBpm / 60) % fig.counts, false)); }
+      else { drawFigure(ui.canvas, 640, null); }
+      if (gone >= seconds) { finishReady(); }
+    }
+    rafId = requestAnimationFrame(frame);
   }
 
   function sessionBar(label) {
@@ -615,7 +698,7 @@
       if (part.type === 'exercise') {
         S.exercisesDone++;
         logEvent('exercise_done', { skillId: skill.id, durationMs: Date.now() - started });
-        if (skill.selfChecks && skill.selfChecks.length) { runSelfCheck(skill); return; }
+        if (skill.selfChecks && skill.selfChecks.length) { S.pendingChecks = skill; } // shown on the next Up next screen
       }
       nextPart();
     }
@@ -715,28 +798,6 @@
   }
 
   // --- self-check: questions he answers to himself, nothing recorded ---
-  function runSelfCheck(skill) {
-    show('selfcheck', function (root) {
-      add(root, h('h1', null, 'Ask yourself'));
-      var ul = add(root, h('ul', 'checklist'));
-      ul.style.columns = '1';
-      for (var i = 0; i < skill.selfChecks.length && i < 4; i++) { add(ul, h('li', 'safety', skill.selfChecks[i])); }
-      add(root, h('p', 'sub', 'No need to answer out loud. Have a little think, then carry on when you’re ready.'));
-      add(root, btn('Carry on', nextPart, 'primary'));
-    }, function () { pauseMenu(nextPart); });
-    sessionBar('Ask yourself');
-  }
-
-  // --- a note between parts (e.g. moving to the centre) ---
-  function runNote(part) {
-    show('note', function (root) {
-      add(root, h('h1', null, 'Next'));
-      add(root, h('p', 'safety', part.text));
-      add(root, btn('Carry on', nextPart, 'primary'));
-    }, function () { pauseMenu(nextPart); });
-    sessionBar('Getting ready');
-  }
-
   // --- free dance ---
   function runFreeDance(part) {
     var fd = C.freeDance, fig = C.figures[fd.figure], bpm = fd.bpm;
@@ -1053,6 +1114,9 @@
         var i = lengths.indexOf(settings.minutes);
         settings.minutes = lengths[(i + 1) % lengths.length]; saveSettings(); refocus(goSettings, 'len');
       }, 'primary len'));
+      row('Time to get ready', btn(settings.ready + ' seconds before each exercise', function () {
+        settings.ready = READY_TIMES[(READY_TIMES.indexOf(settings.ready) + 1) % READY_TIMES.length]; saveSettings(); refocus(goSettings, 'rdy');
+      }, 'rdy'));
       row('Practice speed', btn(SPEED_NAMES[settings.speed], function () {
         settings.speed = SPEEDS[(SPEEDS.indexOf(settings.speed) + 1) % SPEEDS.length]; saveSettings(); refocus(goSettings, 'spd');
       }, 'spd'));

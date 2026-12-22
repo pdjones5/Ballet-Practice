@@ -316,6 +316,12 @@ var BalletAudio = (function () {
     }
   }
 
+  // a soft tick for the last seconds of the Up next countdown (Dec 22)
+  function tick() {
+    if (mode === 'off' || !ensure()) { return; }
+    note(1046.5, ctx.currentTime + 0.01, 0.12, 0.12, 'sine');
+  }
+
   function chime() {
     if (mode === 'off' || !ensure()) { return; }
     var now = ctx.currentTime + 0.01;
@@ -329,6 +335,7 @@ var BalletAudio = (function () {
     pieces: PIECES,
     pieceBeats: function (id) { var p = pieceById(id); return p ? build(p) : null; },
     chime: chime,
+    tick: tick,
     // background music with no count (holds, rests, own-pace parts): one beat of the chosen piece, softer
     music: function (musicBeat, bpm) {
       if (mode !== 'music' || !piece || !ensure()) { return; }
