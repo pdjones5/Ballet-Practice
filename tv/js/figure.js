@@ -129,14 +129,14 @@ var BalletFigure = (function () {
     var reach = Math.sqrt(Math.max(0.01, 1 - sup.dx * sup.dx - sup.dz * sup.dz));
     var hipY = sup.ay + reach - p.hipDrop;
     b.hipY = hipY;
-    function oneLeg(hx, fx, fy, fz, ay, side) {
+    function oneLeg(hx, fx, fy, fz, ay, side, free) {
       var hd = Math.sqrt((fx - hx) * (fx - hx) + fz * fz);
       var ext = fy < 0.04 ? clamp01((hd - 0.16) / 0.12) : 0;          // a tendu: foot stretched along the floor
       var pt = clamp01(Math.max(fy, p.lift) / 0.05);                    // off the floor: foot pointed
       var A = [fx, ay + 0.035 * ext, fz];
-      // standing straight (no plié, no jump), a foot sliding along the floor keeps its leg straight: the heel lifts as
-      // the foot points instead of the knee bending (tendus and dégagés keep both legs straight; a low brush too)
-      if (p.hipDrop === 0 && p.lift === 0 && fy < 0.1 && hd > 0.1) {
+      // a working leg (the other foot under its own hip) that is out and low stays straight: the heel lifts as the foot
+      // points instead of the knee bending (tendus, dégagés, the brush of an assemblé or glissade)
+      if (free && fy < 0.15 && hd > 0.18) {
         var need = hipY - Math.sqrt(Math.max(0, (THIGH + SHIN) * (THIGH + SHIN) - (fx - hx) * (fx - hx) - fz * fz));
         if (need > A[1]) { A[1] = need; ext = 1; }
       }
@@ -152,8 +152,8 @@ var BalletFigure = (function () {
       var T = [g.A[0] + f[0], Math.max(0, g.A[1] + f[1]), g.A[2] + f[2]];
       return { H: [hx, hipY, 0], K: g.K, A: g.A, T: T };
     }
-    b.lLeg = oneLeg(lHipX, p.lFootX, p.lFootY, p.lFootZ, lAy, -1);
-    b.rLeg = oneLeg(rHipX, p.rFootX, p.rFootY, p.rFootZ, rAy, 1);
+    b.lLeg = oneLeg(lHipX, p.lFootX, p.lFootY, p.lFootZ, lAy, -1, rOff < 0.13);
+    b.rLeg = oneLeg(rHipX, p.rFootX, p.rFootY, p.rFootZ, rAy, 1, lOff < 0.13);
     // torso: sideways lean shows from the front, the bow forward from the side
     var t = p.torso * RAD, bw = p.bow * 35 * RAD, len = TORSO * (1 - 0.12 * p.bow);
     b.neck = [Math.sin(t) * len, hipY + Math.cos(t) * Math.cos(bw) * len, Math.sin(bw) * len];
@@ -263,5 +263,5 @@ var BalletFigure = (function () {
     arm(nearArm, SKIN);
   }
 
-  return { ARMS: ARMS, poseAt: poseAt, draw: draw, neutral: function () { return full({}); } };
+  return { ARMS: ARMS, poseAt: poseAt, draw: draw, neutral: function () { return full({}); }, body: function (p) { return body(full(p)); } };
 })();

@@ -381,8 +381,8 @@ window.BALLET_CONTENT = {
           "pose": {
             "lFootX": -0.05,
             "rFootX": 0.05,
-            "hipDrop": 0.26,
-            "heel": 0.35
+            "hipDrop": 0.42,
+            "heel": 0.5
           }
         },
         {
@@ -796,7 +796,7 @@ window.BALLET_CONTENT = {
             "hipDrop": 0.1,
             "arms": "prep",
             "lFootX": -0.05,
-            "rFootX": 0.32,
+            "rFootX": 0.63,
             "rFootY": 0.02
           }
         },
@@ -807,7 +807,7 @@ window.BALLET_CONTENT = {
             "heel": 1,
             "arms": "prep",
             "lFootX": -0.05,
-            "rFootX": 0.3,
+            "rFootX": 0.59,
             "rFootY": 0.12
           }
         },
@@ -850,7 +850,7 @@ window.BALLET_CONTENT = {
           "pose": {
             "hipDrop": 0.08,
             "arms": "prep",
-            "lFootX": -0.35,
+            "lFootX": -0.6,
             "lFootY": 0.02,
             "rFootX": 0.08
           }
@@ -879,7 +879,7 @@ window.BALLET_CONTENT = {
             "hipDrop": 0.1,
             "arms": "prep",
             "lFootX": -0.05,
-            "rFootX": 0.35,
+            "rFootX": 0.63,
             "rFootY": 0.02
           }
         },
@@ -1209,8 +1209,8 @@ window.BALLET_CONTENT = {
           "pose": {
             "lFootX": -0.03,
             "lFootZ": -0.05,
-            "rFootX": 0.44,
-            "rFootY": 0.05
+            "rFootX": 0.5,
+            "rFootY": 0.085
           }
         },
         {
@@ -1218,8 +1218,8 @@ window.BALLET_CONTENT = {
           "pose": {
             "lFootX": -0.03,
             "lFootZ": -0.05,
-            "rFootX": 0.44,
-            "rFootY": 0.05
+            "rFootX": 0.5,
+            "rFootY": 0.085
           }
         },
         {
