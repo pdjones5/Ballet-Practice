@@ -1209,8 +1209,8 @@ window.BALLET_CONTENT = {
           "pose": {
             "lFootX": -0.03,
             "lFootZ": -0.05,
-            "rFootX": 0.42,
-            "rFootY": 0.06
+            "rFootX": 0.44,
+            "rFootY": 0.05
           }
         },
         {
@@ -1218,8 +1218,8 @@ window.BALLET_CONTENT = {
           "pose": {
             "lFootX": -0.03,
             "lFootZ": -0.05,
-            "rFootX": 0.42,
-            "rFootY": 0.06
+            "rFootX": 0.44,
+            "rFootY": 0.05
           }
         },
         {

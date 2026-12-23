@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.30';
+  var VERSION = '0.6.31';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {

@@ -121,7 +121,11 @@ var BalletFigure = (function () {
     var rise = p.heel * RISE, b = { width: width, rise: rise };
     var lHipX = -HIP * width, rHipX = HIP * width;
     var lAy = p.lFootY + p.lift + rise, rAy = p.rFootY + p.lift + rise;
-    var sup = p.lFootY <= p.rFootY ? { dx: p.lFootX - lHipX, dz: p.lFootZ, ay: lAy } : { dx: p.rFootX - rHipX, dz: p.rFootZ, ay: rAy };
+    // the supporting leg: the lower foot; with both on the floor, the one more under its hip (Dec 23: on the left side
+    // the moving foot was taken as the support, so the standing leg bent in tendus)
+    var lOff = Math.abs(p.lFootX - lHipX) + Math.abs(p.lFootZ), rOff = Math.abs(p.rFootX - rHipX) + Math.abs(p.rFootZ);
+    var leftSup = p.lFootY < p.rFootY || (p.lFootY === p.rFootY && lOff <= rOff);
+    var sup = leftSup ? { dx: p.lFootX - lHipX, dz: p.lFootZ, ay: lAy } : { dx: p.rFootX - rHipX, dz: p.rFootZ, ay: rAy };
     var reach = Math.sqrt(Math.max(0.01, 1 - sup.dx * sup.dx - sup.dz * sup.dz));
     var hipY = sup.ay + reach - p.hipDrop;
     b.hipY = hipY;
@@ -130,6 +134,12 @@ var BalletFigure = (function () {
       var ext = fy < 0.04 ? clamp01((hd - 0.16) / 0.12) : 0;          // a tendu: foot stretched along the floor
       var pt = clamp01(Math.max(fy, p.lift) / 0.05);                    // off the floor: foot pointed
       var A = [fx, ay + 0.035 * ext, fz];
+      // standing straight (no plié, no jump), a foot sliding along the floor keeps its leg straight: the heel lifts as
+      // the foot points instead of the knee bending (tendus and dégagés keep both legs straight; a low brush too)
+      if (p.hipDrop === 0 && p.lift === 0 && fy < 0.1 && hd > 0.1) {
+        var need = hipY - Math.sqrt(Math.max(0, (THIGH + SHIN) * (THIGH + SHIN) - (fx - hx) * (fx - hx) - fz * fz));
+        if (need > A[1]) { A[1] = need; ext = 1; }
+      }
       var g = leg3([hx, hipY, 0], A, side);
       // foot: flat and turned out, or stretched along the floor, or pointed in line with the shin
       var flat = [side * 0.07 * width, -rise, 0.085 - 0.03 * p.heel];
