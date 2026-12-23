@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.32';
+  var VERSION = '0.6.33';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -218,7 +218,51 @@
     // ...and a Home button (touch screens), except during a session, where Back opens the pause menu instead
     $('homebtn').style.display = /^(home|session|safetynote|selfcheck|note|free|ready)$/.test(name) ? 'none' : '';
     build(root);
+    fitScreen(root);
     focusFirst();
+    // again once the device's fonts have settled (the TV's font is wider than the one it was designed with)
+    setTimeout(function () { if (root.parentNode) { fitScreen(root); } }, 300);
+  }
+
+  // Every screen fits the TV, no scrolling (Dec 23: on the Frame the "Before Warm-up" page ran off the bottom, because
+  // the TV's font is bigger than the one the layout was checked with). Measured on the device itself, with its own
+  // font: if anything runs past the bottom (or the footer line) or the right edge, the whole screen is scaled down.
+  function contentEdges(root) {
+    var all = root.getElementsByTagName('*'), b = 0, r = 0;
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.closest && el.closest('.foot, .homefoot, .skillfoot, .paused')) { continue; }
+      var cs = window.getComputedStyle(el);
+      if (cs.position === 'absolute' || cs.display === 'none') { continue; }
+      var q = el.getBoundingClientRect();
+      if (!q.width || !q.height) { continue; }
+      if (q.bottom > b) { b = q.bottom; }
+      if (q.right > r) { r = q.right; }
+    }
+    return { bottom: b, right: r };
+  }
+  function fitScreen(root) {
+    var main = $('main');
+    if (!root || !main.contains(root)) { return; }
+    var st = root.style, sc = parseFloat(root.getAttribute('data-scale')) || 1;
+    for (var i = 0; i < 6; i++) {
+      var mr = main.getBoundingClientRect(), limit = mr.bottom - 14, feet = root.querySelectorAll('.foot, .homefoot, .skillfoot');
+      for (var f = 0; f < feet.length; f++) { limit = Math.min(limit, feet[f].getBoundingClientRect().top - 14); }
+      var e = contentEdges(root), avail = limit - mr.top, need = e.bottom - mr.top;
+      var k = Math.min(need > avail ? avail / need : 1, e.right > mr.right - 10 ? (mr.right - 10 - mr.left) / (e.right - mr.left) : 1);
+      if (k >= 0.995) { break; }
+      sc = Math.max(0.5, sc * k * 0.99);
+      // scaled with a transform (zoom measures differently on the TV's older browser); the box is made 1/scale as big,
+      // so once scaled it fills the screen exactly and the footer lines stay at the bottom
+      st.transformOrigin = '0 0';
+      st.transform = 'scale(' + sc + ')';
+      st.boxSizing = 'border-box';
+      st.width = Math.round(main.clientWidth / sc) + 'px';
+      st.height = Math.round(main.clientHeight / sc) + 'px';
+      root.setAttribute('data-scale', sc);
+      if (sc <= 0.5) { break; }
+    }
+    main.scrollTop = 0;
   }
 
   function layer() { return $('overlay').className === 'show' ? $('overlay') : $('main'); }
@@ -675,6 +719,11 @@
       add(foot, h('span', null, 'If anything hurts, stop.'));
       add(foot, h('span', null, TOUCH ? 'Tap ‹ Back to pause' : ownPace ? 'OK: carry on  ·  Back: menu' : 'OK: pause  ·  Back: menu'));
       ui.paused = add(root, h('div', 'paused', ''));
+      // the longest words these lines will show, so the screen is fitted to them (the running loop replaces them)
+      ui.side.textContent = part.side === 'right-left' || (part.sections && part.sections.length) ? 'Right side' : '';
+      ui.count.textContent = '8';
+      ui.phase.textContent = part.side === 'right-left' ? 'Turn round for the other side' : 'Get ready…';
+      if (showCheckpoint) { ui.check.textContent = pc.text; }
     }, function () { pauseMenu(done); }, function (k) {
       if (ownPace && k === 'ok' && !S.pauseStart) { done(); return true; }
       if (k === 'ok' || k === 'playpause') {
@@ -692,6 +741,7 @@
     // held and own-pace exercises have no counts, so no music plays and none is named
     // held and own-pace exercises play it softly in the background, with no counts (Dec 21)
     if (ui.music) { ui.music.textContent = pieceName ? 'Music: ' + pieceName : ''; }
+    fitScreen($('main').firstElementChild); // the music line is filled in after the screen was built
     var bgBeat = 0, bgLast = -1, bgMs = 60000 / (ownPace ? baseBpm : bpm);
 
     function done() {
@@ -840,6 +890,7 @@
       ui.group.textContent = st.group || '';
       ui.name.textContent = st.name;
       ui.text.textContent = st.text;
+      if (ui.text.parentNode) { fitScreen($('main').firstElementChild); } // a longer step can only make it smaller
       paint();
       A.chime();
     }
@@ -884,6 +935,11 @@
       add(foot, h('span', null, 'If anything hurts, stop.'));
       add(foot, h('span', null, TOUCH ? '‹ Back: menu' : 'Back: menu'));
       ui.paused = add(root, h('div', 'paused', ''));
+      // fitted to the longest step's words and the longest music name, so the screen never changes size mid-way
+      var longest = '';
+      for (var w = 0; w < seq.length; w++) { if (seq[w].text.length > longest.length) { longest = seq[w].text; } }
+      ui.text.textContent = longest;
+      if (ui.music) { ui.music.textContent = 'Music: Dance of the Sugar Plum Fairy, The Nutcracker (Tchaikovsky)'; }
     }, function () { pauseMenu(done); }, function (k) {
       if (k === 'playpause') { togglePause(); return true; }
       return false;
@@ -892,6 +948,7 @@
     idx = 0;
     if (nextOn(0, 1) >= seq.length) { done(); return; }
     go(0);
+    if (ui.music) { ui.music.textContent = pieceName ? 'Music: ' + pieceName : ''; } // the real name, after fitting
     function frame() {
       rafId = requestAnimationFrame(frame);
       if (S.ended || ended) { stopLoop(); return; }
@@ -947,6 +1004,7 @@
     S.musicTurn = (S.musicTurn || 0) + 1;
     var pieceName = A.choosePiece(bpm, S.musicTurn);
     if (ui.music) { ui.music.textContent = pieceName ? 'Music: ' + pieceName : ''; }
+    fitScreen($('main').firstElementChild); // the music line is filled in after the screen was built
     function finishFree() { stopLoop(); nextPart(); }
     function frame() {
       rafId = requestAnimationFrame(frame);

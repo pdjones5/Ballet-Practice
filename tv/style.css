@@ -169,7 +169,7 @@ html.touch #backbtn, html.touch #homebtn { display: inline-block; }
 .seqmain { width: 1060px; margin-right: 60px; }
 .seqtitle { font-size: 30px; color: #b9b3c6; }
 .seqgroup { font-size: 40px; color: #b9f3c8; margin-top: 18px; }
-.seqtext { font-size: 44px; line-height: 1.35; margin: 10px 0 0 0; min-height: 180px; }
+.seqtext { font-size: 44px; line-height: 1.35; margin: 10px 0 0 0; min-height: 5.4em; }
 .seqcount { font-size: 200px; line-height: 1; color: #f4f1ea; margin: 10px 0; }
 .seqnext { font-size: 34px; color: #b9b3c6; }
 .seqlist { width: 660px; font-size: 30px; }
@@ -185,3 +185,5 @@ html.touch #backbtn, html.touch #homebtn { display: inline-block; }
 .seqctl .btn { font-size: 28px; padding: 14px 24px; margin: 0; }
 .seq .what { font-size: 72px; color: #f0c674; margin: 6px 0 0 0; }
 .seq .music { font-size: 26px; color: #9d96ad; margin-top: 18px; font-style: italic; }
+/* the music line is one line at most, so a longer piece name can never push the screen past the bottom (Dec 23) */
+.sess .music, .seq .music { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
