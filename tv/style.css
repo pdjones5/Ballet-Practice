@@ -177,5 +177,11 @@ html.touch #backbtn, html.touch #homebtn { display: inline-block; }
 .seqrow { padding: 6px 18px; border-radius: 12px; color: #b9b3c6; }
 .seqrow.done { color: #6f6980; text-decoration: line-through; }
 .seqrow.now { background: #2e2a38; color: #f4f1ea; }
+.seqrow { display: flex; justify-content: space-between; border: 3px solid transparent; padding: 3px 18px; }
+.seqrow.off { color: #6f6980; text-decoration: line-through; }
+.seqrow.off .seqsecs { text-decoration: none; font-style: italic; }
+.seqhint { font-size: 24px; color: #9d96ad; }
+.seqctl { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; }
+.seqctl .btn { font-size: 28px; padding: 14px 24px; margin: 0; }
 .seq .what { font-size: 72px; color: #f0c674; margin: 6px 0 0 0; }
 .seq .music { font-size: 26px; color: #9d96ad; margin-top: 18px; font-style: italic; }

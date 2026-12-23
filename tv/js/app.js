@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.26';
+  var VERSION = '0.6.27';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -805,6 +805,11 @@
     var bgBpm = 100, bgMs = 60000 / bgBpm, bgLast = -1, t0 = activeMs();
     S.musicTurn = (S.musicTurn || 0) + 1;
     var pieceName = A.choosePiece(bgBpm, S.musicTurn);
+    var MUSIC_CHANGE_MS = 150000; // a new piece about every 2½ minutes (asked for Dec 23)
+    // Steps he has turned off (remembered on this device, by step name)
+    var off = settings.warmupOff || {};
+    function isOff(n) { return !!off[seq[n].name]; }
+    function nextOn(n, dir) { while (n >= 0 && n < seq.length && isOff(n)) { n += dir; } return n; }
     function done() {
       if (ended) { return; }
       ended = true; stopLoop();
@@ -813,16 +818,40 @@
       if (skill.selfChecks && skill.selfChecks.length) { S.pendingChecks = skill; }
       nextPart();
     }
-    function go(n) {
+    function paint() {
+      for (var i = 0; i < ui.rows.length; i++) {
+        var r = ui.rows[i], cls = 'seqrow focusable' + (isOff(i) ? ' off' : i < idx ? ' done' : i === idx ? ' now' : '');
+        if (/\bfocused\b/.test(r.className)) { cls += ' focused'; }
+        r.className = cls;
+        r.lastChild.textContent = isOff(i) ? 'off' : seq[i].seconds + ' s';
+      }
+      var nx = nextOn(idx + 1, 1);
+      ui.next.textContent = nx < seq.length ? 'Next: ' + seq[nx].name : 'Next: the barre, starting with pliés';
+      ui.back.disabled = nextOn(idx - 1, -1) < 0;
+      if (ui.back.disabled && focused === ui.back) { focusFirst(); }
+    }
+    function go(n, dir) {
+      n = nextOn(n, dir || 1);
+      if (n < 0) { n = idx; }
       if (n >= seq.length) { done(); return; }
+      resume();
       idx = n; stepStart = activeMs(); lastLeft = -1;
       var st = seq[n];
       ui.group.textContent = st.group || '';
       ui.name.textContent = st.name;
       ui.text.textContent = st.text;
-      ui.next.textContent = n + 1 < seq.length ? 'Next: ' + seq[n + 1].name : 'Next: the barre, starting with pliés';
-      for (var i = 0; i < ui.rows.length; i++) { ui.rows[i].className = 'seqrow' + (i < n ? ' done' : i === n ? ' now' : ''); }
-      if (n > 0) { A.chime(); }
+      paint();
+      A.chime();
+    }
+    function toggle(n) {
+      if (off[seq[n].name]) { delete off[seq[n].name]; } else { off[seq[n].name] = true; }
+      settings.warmupOff = off; saveSettings();
+      if (n === idx && isOff(n)) { go(n + 1); return; }
+      paint();
+    }
+    function togglePause() {
+      if (S.pauseStart) { resume(); } else { pause(); }
+      ui.pauseBtn.firstChild.nodeValue = S.pauseStart ? 'Carry on' : 'Pause';
     }
     show('session', function (root) {
       var wrap = add(root, h('div', 'seq'));
@@ -833,33 +862,49 @@
       ui.text = add(main, h('p', 'seqtext', ''));
       ui.count = add(main, h('div', 'seqcount', ''));
       ui.next = add(main, h('div', 'seqnext', ''));
+      var ctl = add(main, h('div', 'seqctl'));
+      ui.back = add(ctl, btn('‹ Back a step', function () { go(idx - 1, -1); }));
+      ui.pauseBtn = add(ctl, btn('Pause', togglePause));
+      add(ctl, btn('Skip this step ›', function () { go(idx + 1); }, 'primary'));
+      add(ctl, btn('Skip the warm-up', function () { resume(); done(); }));
       ui.music = add(main, h('div', 'music', pieceName ? 'Music: ' + pieceName : ''));
       var list = add(wrap, h('div', 'seqlist'));
+      add(list, h('div', 'seqhint', TOUCH ? 'Tap a step to turn it off or on' : 'Choose a step and press OK to turn it off or on'));
       ui.rows = [];
       var lastGroup = '';
       for (var i = 0; i < seq.length; i++) {
         if (seq[i].group && seq[i].group !== lastGroup) { lastGroup = seq[i].group; add(list, h('div', 'seqhead', lastGroup)); }
-        ui.rows.push(add(list, h('div', 'seqrow', seq[i].name + '  ' + seq[i].seconds + ' s')));
+        var row = add(list, h('div', 'seqrow focusable'));
+        row.appendChild(h('span', null, seq[i].name));
+        row.appendChild(h('span', 'seqsecs', ''));
+        row.addEventListener('click', (function (n) { return function () { toggle(n); }; })(i));
+        ui.rows.push(row);
       }
       var foot = add(root, h('div', 'foot'));
       add(foot, h('span', null, 'If anything hurts, stop.'));
-      add(foot, h('span', null, TOUCH ? 'Tap the time to skip ahead  ·  ‹ Back: menu' : 'OK: next step  ·  Back: menu'));
+      add(foot, h('span', null, TOUCH ? '‹ Back: menu' : 'Back: menu'));
       ui.paused = add(root, h('div', 'paused', ''));
-      if (TOUCH) { ui.count.onclick = function () { A.resume(); go(idx + 1); }; }
     }, function () { pauseMenu(done); }, function (k) {
-      if (k === 'ok' && S.pauseStart) { resume(); return true; }
-      if (k === 'ok') { go(idx + 1); return true; }
-      if (k === 'playpause') { if (S.pauseStart) { resume(); } else { pause(); } return true; }
+      if (k === 'playpause') { togglePause(); return true; }
       return false;
     });
     sessionBar(skill.name);
+    idx = 0;
+    if (nextOn(0, 1) >= seq.length) { done(); return; }
     go(0);
     function frame() {
       rafId = requestAnimationFrame(frame);
       if (S.ended || ended) { stopLoop(); return; }
       var paused = !!S.pauseStart;
-      ui.paused.textContent = paused && !overlayBack ? 'Paused – press OK to carry on' : '';
+      ui.paused.textContent = paused && !overlayBack ? 'Paused' : '';
+      ui.pauseBtn.firstChild.nodeValue = paused ? 'Carry on' : 'Pause';
       if (paused) { return; }
+      if (activeMs() - t0 >= MUSIC_CHANGE_MS) {
+        t0 = activeMs(); bgLast = -1;
+        S.musicTurn++;
+        pieceName = A.choosePiece(bgBpm, S.musicTurn);
+        ui.music.textContent = pieceName ? 'Music: ' + pieceName : '';
+      }
       var ob = Math.floor((activeMs() - t0) / bgMs);
       if (ob !== bgLast) { bgLast = ob; A.music(ob, bgBpm); }
       var gone = (activeMs() - stepStart) / 1000, left = Math.max(0, Math.ceil(seq[idx].seconds - gone));
