@@ -90,6 +90,11 @@ var BalletLib = (function () {
       var hold = skill.hold, times = hold.times || 1, rest = hold.restSeconds || 0;
       secs = LEAD_IN + sides * (times * hold.seconds + (times - 1) * rest) + (sides === 2 ? TURN_COUNTS : 0);
     }
+    // a guided sequence (the warm-up, Dec 23): each step has its own time
+    if (skill && skill.sequence && skill.sequence.length) {
+      secs = 0;
+      for (var q = 0; q < skill.sequence.length; q++) { secs += skill.sequence[q].seconds || 0; }
+    }
     if (part.type === 'exercise' && skill && skill.selfChecks && skill.selfChecks.length) { secs += SELF_CHECK_SECONDS; }
     return secs;
   }

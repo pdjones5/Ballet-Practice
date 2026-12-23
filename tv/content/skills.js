@@ -3198,15 +3198,15 @@ window.BALLET_CONTENT = {
       "name": "Warm-up",
       "level": "conditioning",
       "category": "warmup",
-      "status": "draft",
+      "status": "live",
       "lockedUntilSetup": false,
       "prerequisites": [],
       "steps": [
-        "Your teacher will show you this part.",
+        "Raise your pulse: march, then jog lightly on the spot, then step side to side.",
         "Move your joints and muscles through their whole range, slowly and smoothly.",
         "Keep moving the whole time; don't stop to hold a stretch.",
-        "Keep going until your body feels warm.",
-        "If you're going on to the barre, start with pliés."
+        "Keep going until your body feels warm and a little out of breath.",
+        "Then go to the barre and start with pliés."
       ],
       "cues": [
         "Move slowly and smoothly, without holding.",
@@ -3252,7 +3252,82 @@ window.BALLET_CONTENT = {
           "ref": "Introductory: Construction of the lesson (barre begins with pliés, starting in 1st position). https://archive.org/details/basicprincipleso0000vaga"
         }
       ],
-      "_note": "Draft: the warm-up content comes from the IADMS warm-up paper (pulse-raising, then joint mobilising, then dynamic stretching; held stretches over 15 s don't belong in a warm-up). Stretching for Dancers agrees only on the general point that pre-class time is not for flexibility work, so the structure has one detailed source. The paper says a thorough warm-up takes about 15–20 minutes, depending on whether the dancer has already been active, the temperature and space; it doesn't give a shorter version, so no duration, tempo or reps are set. No guidance specific to children. Cecchetti (p. 33) supports the order: prepare the muscles before big movements, and start the barre with pliés, which make the joints and muscles soft and pliable. He doesn't describe a separate warm-up before the barre. Steps: step 1 (how to start: the pulse-raiser, e.g. brisk walking or light jogging) is from the IADMS warm-up paper only, so it says 'Your teacher will show you this part.' Steps 2–3 (dynamic, not held) agree across both IADMS papers; step 4 (be warm first) agrees across both IADMS papers and Cecchetti p. 33; step 5 (pliés first) agrees across Vaganova and Cecchetti. No tempo or reps are given by any source, so tempo is left out."
+      "_note": "Live from Dec 23 as parent-set content (a parent approved the exact steps and times). The structure is the IADMS warm-up paper's: pulse-raising (its examples: brisk walking or light jogging), then joint mobilising, then dynamic stretching; no held stretches over about 15 s. The named movements and times are the parent's choice, not from a source: the paper gives no exercises for children and says a thorough warm-up is about 15-20 minutes; about 5 minutes was chosen because the barre (pliés first) continues the warm-up (Cecchetti p. 33, Vaganova). Plank and Pointing and flexing (both parent-set, Dec 21) form the floor section; Plank's line is taken from its own entry. No jumps (locked until the parent safety check). Earlier draft note: Draft: the warm-up content comes from the IADMS warm-up paper (pulse-raising, then joint mobilising, then dynamic stretching; held stretches over 15 s don't belong in a warm-up). Stretching for Dancers agrees only on the general point that pre-class time is not for flexibility work, so the structure has one detailed source. The paper says a thorough warm-up takes about 15–20 minutes, depending on whether the dancer has already been active, the temperature and space; it doesn't give a shorter version, so no duration, tempo or reps are set. No guidance specific to children. Cecchetti (p. 33) supports the order: prepare the muscles before big movements, and start the barre with pliés, which make the joints and muscles soft and pliable. He doesn't describe a separate warm-up before the barre. Steps: step 1 (how to start: the pulse-raiser, e.g. brisk walking or light jogging) is from the IADMS warm-up paper only, so it says 'Your teacher will show you this part.' Steps 2–3 (dynamic, not held) agree across both IADMS papers; step 4 (be warm first) agrees across both IADMS papers and Cecchetti p. 33; step 5 (pliés first) agrees across Vaganova and Cecchetti. No tempo or reps are given by any source, so tempo is left out.",
+      "_parentSet": true,
+      "sequence": [
+        {
+          "group": "Raise your pulse",
+          "name": "March on the spot",
+          "text": "March on the spot, swinging your arms.",
+          "seconds": 45
+        },
+        {
+          "group": "Raise your pulse",
+          "name": "Light jog",
+          "text": "Jog lightly on the spot, landing softly.",
+          "seconds": 45
+        },
+        {
+          "group": "Raise your pulse",
+          "name": "Side steps",
+          "text": "Step side to side, swinging your arms across and open.",
+          "seconds": 30
+        },
+        {
+          "group": "Loosen your joints",
+          "name": "Head turns",
+          "text": "Turn your head slowly to look right, then left, 4 times each way. No rolling the head round.",
+          "seconds": 20
+        },
+        {
+          "group": "Loosen your joints",
+          "name": "Shoulder rolls",
+          "text": "Roll your shoulders backwards, 8 times.",
+          "seconds": 20
+        },
+        {
+          "group": "Loosen your joints",
+          "name": "Arm circles",
+          "text": "Arm circles, small to big: 8 forwards, then 8 backwards.",
+          "seconds": 30
+        },
+        {
+          "group": "Loosen your joints",
+          "name": "Hip circles",
+          "text": "Hands on your hips, circle your hips: 4 times each way.",
+          "seconds": 20
+        },
+        {
+          "group": "Loosen your joints",
+          "name": "Ankle circles",
+          "text": "Holding the barre, circle each ankle: 8 times each way, each foot.",
+          "seconds": 30
+        },
+        {
+          "group": "Stretch on the move",
+          "name": "High knees",
+          "text": "March with your knees lifting high.",
+          "seconds": 20
+        },
+        {
+          "group": "Stretch on the move",
+          "name": "Leg swings",
+          "text": "Holding the barre, swing one leg gently forwards and back, 8 times, then the other leg. Start small; swing higher only if it feels easy.",
+          "seconds": 40
+        },
+        {
+          "group": "On the floor",
+          "name": "Plank",
+          "text": "Forearms on the floor, elbows under your shoulders. One straight line from your head to your heels, tummy in, keep breathing. Knees down if your back hurts.",
+          "seconds": 30
+        },
+        {
+          "group": "On the floor",
+          "name": "Pointing and flexing",
+          "text": "Sit tall, legs straight out in front. Point: ankle, then toes. Flex: toes back, then your whole foot. 8 times, slowly.",
+          "seconds": 60
+        }
+      ]
     },
     {
       "id": "ph-greeting",

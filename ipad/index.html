@@ -676,7 +676,7 @@ $("clearHist").addEventListener("click", () => {
   const hist = read(HIST_KEY, {}); delete hist[s.id]; write(HIST_KEY, hist); showHistory();
 });
 // Must match VERSION in sw.js (shown so you can tell which version the iPad is running).
-const APP_VERSION = "ipad-22";
+const APP_VERSION = "ipad-23";
 $("appVersion").textContent = "App version " + APP_VERSION + ".";
 
 // ---------- problem report (Dec 20): what's needed to fix a problem, copied for a message; nothing is sent ----------

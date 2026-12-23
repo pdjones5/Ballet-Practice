@@ -163,3 +163,19 @@ html.touch #backbtn, html.touch #homebtn { display: inline-block; }
 .readycount { font-size: 72px; color: #b9f3c8; margin-top: 26px; min-height: 86px; }
 .readyhint { font-size: 26px; color: #8d869b; margin-top: 6px; }
 .ready canvas { width: 640px; height: 640px; }
+
+/* guided warm-up (Dec 23): the step now on the left, the whole list on the right */
+.seq { display: flex; padding: 20px 70px 0 70px; }
+.seqmain { width: 1060px; margin-right: 60px; }
+.seqtitle { font-size: 30px; color: #b9b3c6; }
+.seqgroup { font-size: 40px; color: #b9f3c8; margin-top: 18px; }
+.seqtext { font-size: 44px; line-height: 1.35; margin: 10px 0 0 0; min-height: 180px; }
+.seqcount { font-size: 200px; line-height: 1; color: #f4f1ea; margin: 10px 0; }
+.seqnext { font-size: 34px; color: #b9b3c6; }
+.seqlist { width: 660px; font-size: 30px; }
+.seqhead { color: #f0c674; margin: 16px 0 6px 0; font-size: 30px; }
+.seqrow { padding: 6px 18px; border-radius: 12px; color: #b9b3c6; }
+.seqrow.done { color: #6f6980; text-decoration: line-through; }
+.seqrow.now { background: #2e2a38; color: #f4f1ea; }
+.seq .what { font-size: 72px; color: #f0c674; margin: 6px 0 0 0; }
+.seq .music { font-size: 26px; color: #9d96ad; margin-top: 18px; font-style: italic; }

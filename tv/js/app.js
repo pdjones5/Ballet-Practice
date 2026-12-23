@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.25';
+  var VERSION = '0.6.26';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -600,6 +600,7 @@
   // --- an exercise, greeting or reverence ---
   function runMovement(part) {
     var skill = L.byId(C.skills, part.skill);
+    if (skill.sequence && skill.sequence.length) { runSequence(part, skill); return; }
     var fig = C.figures[skill.figure];
     var tempo = skill.tempo || {};
     var baseBpm = part.bpm || tempo.bpm || 72, bpm = L.practiceBpm(baseBpm, settings.speed), counts = tempo.counts || (fig ? fig.counts : 8), reps = part.reps || 1;
@@ -798,6 +799,81 @@
   }
 
   // --- self-check: questions he answers to himself, nothing recorded ---
+  // --- a guided sequence (the warm-up, Dec 23): one step at a time, each with its own countdown, hands-free ---
+  function runSequence(part, skill) {
+    var seq = skill.sequence, ui = {}, idx = -1, stepStart = 0, started = Date.now(), lastLeft = -1, ended = false;
+    var bgBpm = 100, bgMs = 60000 / bgBpm, bgLast = -1, t0 = activeMs();
+    S.musicTurn = (S.musicTurn || 0) + 1;
+    var pieceName = A.choosePiece(bgBpm, S.musicTurn);
+    function done() {
+      if (ended) { return; }
+      ended = true; stopLoop();
+      S.exercisesDone++;
+      logEvent('exercise_done', { skillId: skill.id, durationMs: Date.now() - started });
+      if (skill.selfChecks && skill.selfChecks.length) { S.pendingChecks = skill; }
+      nextPart();
+    }
+    function go(n) {
+      if (n >= seq.length) { done(); return; }
+      idx = n; stepStart = activeMs(); lastLeft = -1;
+      var st = seq[n];
+      ui.group.textContent = st.group || '';
+      ui.name.textContent = st.name;
+      ui.text.textContent = st.text;
+      ui.next.textContent = n + 1 < seq.length ? 'Next: ' + seq[n + 1].name : 'Next: the barre, starting with pliés';
+      for (var i = 0; i < ui.rows.length; i++) { ui.rows[i].className = 'seqrow' + (i < n ? ' done' : i === n ? ' now' : ''); }
+      if (n > 0) { A.chime(); }
+    }
+    show('session', function (root) {
+      var wrap = add(root, h('div', 'seq'));
+      var main = add(wrap, h('div', 'seqmain'));
+      add(main, h('div', 'seqtitle', skill.name + '  ·  step by step'));
+      ui.group = add(main, h('div', 'seqgroup', ''));
+      ui.name = add(main, h('div', 'what', ''));
+      ui.text = add(main, h('p', 'seqtext', ''));
+      ui.count = add(main, h('div', 'seqcount', ''));
+      ui.next = add(main, h('div', 'seqnext', ''));
+      ui.music = add(main, h('div', 'music', pieceName ? 'Music: ' + pieceName : ''));
+      var list = add(wrap, h('div', 'seqlist'));
+      ui.rows = [];
+      var lastGroup = '';
+      for (var i = 0; i < seq.length; i++) {
+        if (seq[i].group && seq[i].group !== lastGroup) { lastGroup = seq[i].group; add(list, h('div', 'seqhead', lastGroup)); }
+        ui.rows.push(add(list, h('div', 'seqrow', seq[i].name + '  ' + seq[i].seconds + ' s')));
+      }
+      var foot = add(root, h('div', 'foot'));
+      add(foot, h('span', null, 'If anything hurts, stop.'));
+      add(foot, h('span', null, TOUCH ? 'Tap the time to skip ahead  ·  ‹ Back: menu' : 'OK: next step  ·  Back: menu'));
+      ui.paused = add(root, h('div', 'paused', ''));
+      if (TOUCH) { ui.count.onclick = function () { A.resume(); go(idx + 1); }; }
+    }, function () { pauseMenu(done); }, function (k) {
+      if (k === 'ok' && S.pauseStart) { resume(); return true; }
+      if (k === 'ok') { go(idx + 1); return true; }
+      if (k === 'playpause') { if (S.pauseStart) { resume(); } else { pause(); } return true; }
+      return false;
+    });
+    sessionBar(skill.name);
+    go(0);
+    function frame() {
+      rafId = requestAnimationFrame(frame);
+      if (S.ended || ended) { stopLoop(); return; }
+      var paused = !!S.pauseStart;
+      ui.paused.textContent = paused && !overlayBack ? 'Paused – press OK to carry on' : '';
+      if (paused) { return; }
+      var ob = Math.floor((activeMs() - t0) / bgMs);
+      if (ob !== bgLast) { bgLast = ob; A.music(ob, bgBpm); }
+      var gone = (activeMs() - stepStart) / 1000, left = Math.max(0, Math.ceil(seq[idx].seconds - gone));
+      if (left !== lastLeft) {
+        lastLeft = left;
+        ui.count.textContent = clock(left * 1000);
+        if (left > 0 && left <= 3) { A.tick(); }
+        sessionBar(skill.name + ': step ' + (idx + 1) + ' of ' + seq.length);
+      }
+      if (gone >= seq[idx].seconds) { go(idx + 1); }
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
   // --- free dance ---
   function runFreeDance(part) {
     var fd = C.freeDance, fig = C.figures[fd.figure], bpm = fd.bpm;
