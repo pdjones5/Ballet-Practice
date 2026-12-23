@@ -33,11 +33,13 @@ var BalletFigure = (function () {
   // Dec 18, from the content batch's figure notes: prep = low rounded in front of the thighs; first = rounded at
   // diaphragm height; second = open to the sides, slightly below the shoulder; third = rounded above and slightly in
   // front of the head. Numbers are a drawing approximation, not a measurement.
+  // Dec 23, checked against the sourced cues: prep and first bring the hands close together in front (prep low, in
+  // front of the thighs; first at diaphragm height), third rounds them above and a little in front of the head.
   var ARMS = {
-    prep: { arm: 10, fore: 35, fwd: 1 },
-    first: { arm: 45, fore: 135, fwd: 1 },
+    prep: { arm: 12, fore: 62, fwd: 0.5 },
+    first: { arm: 50, fore: 130, fwd: 0.55 },
     second: { arm: 80, fore: 10, fwd: 0.1 },
-    third: { arm: 155, fore: 285, fwd: 0.35 }
+    third: { arm: 160, fore: 280, fwd: 0.3 }
   };
   var KEYS = [];
   for (var k in NEUTRAL) { if (NEUTRAL.hasOwnProperty(k)) { KEYS.push(k); } }
@@ -149,7 +151,8 @@ var BalletFigure = (function () {
     b.sw = SHOULDER * width;
     function oneArm(sx, ang, fore, fwd, side) {
       var a = ang * RAD, ph = fwd * Math.PI / 2, S = [b.neck[0] + side * sx, b.neck[1] - 0.035, b.neck[2]];
-      var E = [S[0] + side * Math.sin(a) * UPPER, S[1] - Math.cos(a) * UPPER, S[2] + Math.abs(Math.sin(a)) * Math.sin(ph) * UPPER];
+      // an arm brought forward reaches less far out to the side (Dec 23: it used to keep its full sideways reach)
+      var E = [S[0] + side * Math.sin(a) * Math.cos(ph) * UPPER, S[1] - Math.cos(a) * UPPER, S[2] + Math.abs(Math.sin(a)) * Math.sin(ph) * UPPER];
       var fa = (ang - fore) * RAD, out = Math.sin(fa);
       var W = [E[0] + side * out * FORE, E[1] - Math.cos(fa) * FORE,
         E[2] + (out > 0 ? out : -out * 0.5) * Math.sin(ph) * FORE];
@@ -175,7 +178,7 @@ var BalletFigure = (function () {
     var sc = h * 0.36, fy = h * 0.88;
     // each view kept to its own part of the canvas
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w * 0.625, h); ctx.clip();
-    view(ctx, 'front', b, p, w * 0.33, fy, sc, w, h, true);
+    view(ctx, 'front', b, p, w * 0.31, fy, sc, w, h, true);
     ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(w * 0.635, 0, w * 0.365, h); ctx.clip();
     view(ctx, 'side', b, p, w * 0.81, fy, sc * 0.92, w, h, true);
     ctx.restore();

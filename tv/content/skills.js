@@ -327,11 +327,17 @@ window.BALLET_CONTENT = {
       "keys": [
         {
           "c": 0,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
         },
         {
           "c": 8,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
         }
       ]
     },
@@ -340,22 +346,32 @@ window.BALLET_CONTENT = {
       "keys": [
         {
           "c": 0,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
         },
         {
           "c": 4,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "hipDrop": 0.12,
             "heel": 0
           }
         },
         {
           "c": 8,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
         },
         {
           "c": 10.8,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "hipDrop": 0.12,
             "heel": 0
           }
@@ -363,20 +379,27 @@ window.BALLET_CONTENT = {
         {
           "c": 12,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "hipDrop": 0.26,
-            "heel": 0.5
+            "heel": 0.35
           }
         },
         {
           "c": 13.2,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "hipDrop": 0.12,
             "heel": 0
           }
         },
         {
           "c": 16,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
         }
       ]
     },
@@ -385,27 +408,46 @@ window.BALLET_CONTENT = {
       "keys": [
         {
           "c": 0,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.03,
+            "rFootX": 0.03,
+            "rFootZ": 0.05,
+            "lFootZ": -0.05
+          }
         },
         {
           "c": 1,
           "pose": {
+            "lFootX": -0.03,
+            "lFootZ": -0.05,
             "rFootX": 0.35
           }
         },
         {
           "c": 2,
           "pose": {
+            "lFootX": -0.03,
+            "lFootZ": -0.05,
             "rFootX": 0.35
           }
         },
         {
           "c": 3,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.03,
+            "rFootX": 0.03,
+            "rFootZ": 0.05,
+            "lFootZ": -0.05
+          }
         },
         {
           "c": 4,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.03,
+            "rFootX": 0.03,
+            "rFootZ": 0.05,
+            "lFootZ": -0.05
+          }
         }
       ]
     },
@@ -967,8 +1009,8 @@ window.BALLET_CONTENT = {
           "pose": {
             "arms": "prep",
             "lFootX": -0.05,
-            "rFootX": 0.72,
-            "rFootY": 0.3
+            "rFootX": 0.69,
+            "rFootY": 0.2
           }
         },
         {
@@ -976,8 +1018,8 @@ window.BALLET_CONTENT = {
           "pose": {
             "arms": "prep",
             "lFootX": -0.05,
-            "rFootX": 0.72,
-            "rFootY": 0.3
+            "rFootX": 0.69,
+            "rFootY": 0.2
           }
         },
         {
@@ -1005,14 +1047,17 @@ window.BALLET_CONTENT = {
         {
           "c": 0,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "arms": "prep"
           }
         },
         {
           "c": 1,
           "pose": {
-            "arms": "prep",
+            "lFootX": -0.05,
             "rFootX": 0.14,
+            "arms": "prep",
             "rFootZ": 0.38,
             "rFootY": 0.01
           }
@@ -1020,8 +1065,9 @@ window.BALLET_CONTENT = {
         {
           "c": 1.5,
           "pose": {
-            "arms": "prep",
+            "lFootX": -0.05,
             "rFootX": 0.39,
+            "arms": "prep",
             "rFootZ": 0.27,
             "rFootY": 0.01
           }
@@ -1029,8 +1075,9 @@ window.BALLET_CONTENT = {
         {
           "c": 2,
           "pose": {
-            "arms": "prep",
+            "lFootX": -0.05,
             "rFootX": 0.5,
+            "arms": "prep",
             "rFootZ": 0,
             "rFootY": 0.01
           }
@@ -1038,8 +1085,9 @@ window.BALLET_CONTENT = {
         {
           "c": 2.5,
           "pose": {
-            "arms": "prep",
+            "lFootX": -0.05,
             "rFootX": 0.39,
+            "arms": "prep",
             "rFootZ": -0.27,
             "rFootY": 0.01
           }
@@ -1047,8 +1095,9 @@ window.BALLET_CONTENT = {
         {
           "c": 3,
           "pose": {
-            "arms": "prep",
+            "lFootX": -0.05,
             "rFootX": 0.14,
+            "arms": "prep",
             "rFootZ": -0.38,
             "rFootY": 0.01
           }
@@ -1056,6 +1105,8 @@ window.BALLET_CONTENT = {
         {
           "c": 4,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "arms": "prep"
           }
         }
@@ -1066,17 +1117,25 @@ window.BALLET_CONTENT = {
       "keys": [
         {
           "c": 0,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
         },
         {
           "c": 2,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "heel": 1
           }
         },
         {
           "c": 4,
-          "pose": {}
+          "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05
+          }
         }
       ]
     },
@@ -1086,31 +1145,107 @@ window.BALLET_CONTENT = {
         {
           "c": 0,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "arms": "prep"
           }
         },
         {
           "c": 2,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "arms": "first"
           }
         },
         {
           "c": 4,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "arms": "third"
           }
         },
         {
           "c": 6,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "arms": "second"
           }
         },
         {
           "c": 8,
           "pose": {
+            "lFootX": -0.05,
+            "rFootX": 0.05,
             "arms": "prep"
+          }
+        }
+      ]
+    },
+    "degage-side": {
+      "counts": 2,
+      "keys": [
+        {
+          "c": 0,
+          "pose": {
+            "lFootX": -0.03,
+            "rFootX": 0.03,
+            "rFootZ": 0.05,
+            "lFootZ": -0.05
+          }
+        },
+        {
+          "c": 0.35,
+          "pose": {
+            "lFootX": -0.03,
+            "lFootZ": -0.05,
+            "rFootX": 0.35
+          }
+        },
+        {
+          "c": 0.55,
+          "pose": {
+            "lFootX": -0.03,
+            "lFootZ": -0.05,
+            "rFootX": 0.42,
+            "rFootY": 0.06
+          }
+        },
+        {
+          "c": 0.95,
+          "pose": {
+            "lFootX": -0.03,
+            "lFootZ": -0.05,
+            "rFootX": 0.42,
+            "rFootY": 0.06
+          }
+        },
+        {
+          "c": 1.3,
+          "pose": {
+            "lFootX": -0.03,
+            "lFootZ": -0.05,
+            "rFootX": 0.35
+          }
+        },
+        {
+          "c": 1.7,
+          "pose": {
+            "lFootX": -0.03,
+            "rFootX": 0.03,
+            "rFootZ": 0.05,
+            "lFootZ": -0.05
+          }
+        },
+        {
+          "c": 2,
+          "pose": {
+            "lFootX": -0.03,
+            "rFootX": 0.03,
+            "rFootZ": 0.05,
+            "lFootZ": -0.05
           }
         }
       ]
@@ -1513,7 +1648,7 @@ window.BALLET_CONTENT = {
         "counts": 2,
         "note": "Quicker than tendus (Cecchetti: about twice the speed). Out on 1, in on 2."
       },
-      "figure": "tendu-side",
+      "figure": "degage-side",
       "demoRef": null,
       "readinessCriteria": [
         "Brushes out to the side and closes neatly with straight legs, level hips and a low, steady height."
