@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.28';
+  var VERSION = '0.6.29';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -747,12 +747,12 @@
         A.music(bgBeat++, bpm);
         if (beat === 0 && ph.kind === 'hold') { A.chime(); A.say('Hold'); }
         else if (beat === 0) { A.say('And rest'); }
-        else if (ph.kind === 'hold' && left <= 3) { A.say(String(left)); }
       } else if (beat !== lastBeat) {
         lastBeat = beat;
-        // spoken count: 5 6 7 8 in the lead-in, then counts in eights; nothing while turning round
-        var spoken = ph.kind === 'lead' ? String(5 + beat) : ph.kind === 'turn' ? '' :
-          String(((ph.section ? beat : beat % counts) % 8) + 1);
+        // spoken count only to get him started (Dec 23): 5 6 7 8 in the lead-in and at the end of the turn round,
+        // then the music carries him; the count stays on the screen
+        var spoken = ph.kind === 'lead' ? String(5 + beat) :
+          ph.kind === 'turn' && ph.beats - beat <= 4 ? String(9 - (ph.beats - beat)) : '';
         A.count(beatTotal++, bpm, spoken, ph.kind === 'move' ? beat : -1);
       }
 

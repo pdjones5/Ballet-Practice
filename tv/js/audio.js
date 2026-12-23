@@ -333,7 +333,8 @@ var BalletAudio = (function () {
     for (i = 0; i < len; i++) { beats.push([]); }
     function put(at, ev) { var b = Math.floor(at + 1e-6); if (b < len) { ev.o = at - b; beats[b].push(ev); } }
     for (i = 0, t = 0; i < mel.length; t += mel[i].beats, i++) {
-      if (mel[i].what !== 'r') { put(t, { f: noteFreq(mel[i].what), d: mel[i].beats, v: 0.24, type: 'triangle' }); }
+      // slow pieces have long notes that fade on the piano, so their tune is a little louder (Dec 23)
+      if (mel[i].what !== 'r') { put(t, { f: noteFreq(mel[i].what), d: mel[i].beats, v: piece.feel === 'slow' ? 0.34 : 0.24, type: 'triangle' }); }
     }
     for (i = 0, t = 0; i < ch.length; t += ch[i].beats, i++) {
       var m = /^([A-G])(#|b)?(m?)$/.exec(ch[i].what);
@@ -345,11 +346,11 @@ var BalletAudio = (function () {
         if (k === 0) {
           put(t, { f: midiFreq(root), d: Math.min(ch[i].beats, 2), v: 0.14, type: 'triangle', bass: true });
           if (piece.feel === 'slow') {
-            put(t, { f: midiFreq(third + 12), d: ch[i].beats, v: 0.06, type: 'sine' });
-            put(t, { f: midiFreq(fifth + 12), d: ch[i].beats, v: 0.06, type: 'sine' });
+            put(t, { f: midiFreq(third + 12), d: ch[i].beats, v: 0.09, type: 'sine' });
+            put(t, { f: midiFreq(fifth + 12), d: ch[i].beats, v: 0.09, type: 'sine' });
           }
         } else if (piece.feel === 'slow') {
-          put(t + k, { f: midiFreq(k % 2 ? fifth + 12 : third + 12), d: 0.9, v: 0.055, type: 'sine' }); // gentle pulse on each count
+          put(t + k, { f: midiFreq(k % 2 ? fifth + 12 : third + 12), d: 0.9, v: 0.08, type: 'sine' }); // gentle pulse on each count
         } else {
           var short = piece.feel === 'lively' ? 0.35 : 0.6;
           put(t + k, { f: midiFreq(third + 12), d: short, v: 0.08, type: 'sine' }); // "oom-pah": chord on the other counts
