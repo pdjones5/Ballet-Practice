@@ -11,7 +11,7 @@
   'use strict';
 
   var C = window.BALLET_CONTENT, L = BalletLib, F = BalletFigure, A = BalletAudio;
-  var VERSION = '0.6.27';
+  var VERSION = '0.6.28';
 
   // ================= storage (this TV only) =================
   function read(key, fallback) {
@@ -805,7 +805,7 @@
     var bgBpm = 100, bgMs = 60000 / bgBpm, bgLast = -1, t0 = activeMs();
     S.musicTurn = (S.musicTurn || 0) + 1;
     var pieceName = A.choosePiece(bgBpm, S.musicTurn);
-    var MUSIC_CHANGE_MS = 150000; // a new piece about every 2½ minutes (asked for Dec 23)
+    var MUSIC_CHANGE_MS = 120000; // a new piece every 2 minutes (asked for Dec 23)
     // Steps he has turned off (remembered on this device, by step name)
     var off = settings.warmupOff || {};
     function isOff(n) { return !!off[seq[n].name]; }
