@@ -267,11 +267,6 @@ var BalletAudio = (function () {
       melody: 'C4/1 C4/1 E4/1 E4/1 G4/1 G4/1 E4/2 F4/1 F4/1 D4/1 D4/1 B3/1 B3/1 G3/2 ' +
         'C4/1 C4/1 E4/1 E4/1 G4/1 G4/1 E4/2 F4/1 F4/1 D4/1 D4/1 B3/1 B3/1 G3/2',
       chords: 'C/2 C/2 C/2 C/2 G/2 G/2 G/2 G/2 C/2 C/2 C/2 C/2 G/2 G/2 G/2 G/2' },
-    { id: 'twinkle', name: 'Variations on "Ah, vous dirai-je, maman"', composer: 'Mozart', feel: 'moderate',
-      melody: 'C4/1 C4/1 G4/1 G4/1 A4/1 A4/1 G4/2 F4/1 F4/1 E4/1 E4/1 D4/1 D4/1 C4/2 ' +
-        'G4/1 G4/1 F4/1 F4/1 E4/1 E4/1 D4/2 G4/1 G4/1 F4/1 F4/1 E4/1 E4/1 D4/2 ' +
-        'C4/1 C4/1 G4/1 G4/1 A4/1 A4/1 G4/2 F4/1 F4/1 E4/1 E4/1 D4/1 D4/1 C4/2',
-      chords: 'C/2 C/2 F/2 C/2 F/2 C/2 G/2 C/2 C/2 F/2 C/2 G/2 C/2 F/2 C/2 G/2 C/2 C/2 F/2 C/2 F/2 C/2 G/2 C/2' },
     { id: 'nachtmusik', name: 'Eine kleine Nachtmusik', composer: 'Mozart', feel: 'lively',
       melody: 'G4/1 r/0.5 D4/0.5 G4/1 r/0.5 D4/0.5 G4/0.5 D4/0.5 G4/0.5 B4/0.5 D5/2 ' +
         'C5/1 r/0.5 A4/0.5 C5/1 r/0.5 A4/0.5 C5/0.5 A4/0.5 F#4/0.5 A4/0.5 D4/2 ' +
@@ -305,9 +300,9 @@ var BalletAudio = (function () {
         'D5/0.25 C#5/0.25 D5/0.25 C#5/0.25 D5/0.5 C#5/0.5 E5/0.5 D5/0.125 F#5/0.125 A5/0.125 D6/0.125 F#6/1',
       chords: 'D/2 A/0.5 D/1.5 D/2 A/0.5 D/1.5' }
   ];
-  // which feels suit which tempo, in the order to rotate through (the lively list borrows two cheerful moderate tunes)
-  var FEEL_LISTS = { slow: ['canon', 'going-home', 'swan-lake'], moderate: ['ode-to-joy', 'march', 'surprise', 'sugar-plum', 'twinkle', 'reed-flutes'],
-    lively: ['nachtmusik', 'trepak', 'twinkle', 'ode-to-joy'] };
+  // which feels suit which tempo, in the order to rotate through (the lively list borrows a cheerful moderate tune)
+  var FEEL_LISTS = { slow: ['canon', 'going-home', 'swan-lake'], moderate: ['ode-to-joy', 'march', 'surprise', 'sugar-plum', 'reed-flutes'],
+    lively: ['nachtmusik', 'trepak', 'ode-to-joy'] };
   var NOTE_INDEX = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   function noteFreq(name) {
     var m = /^([A-G])(#|b)?(\d)$/.exec(name);
